@@ -1,0 +1,454 @@
+{% extends 'layout/base.html' %}
+
+{% block title %}Expedientes de Pago{% endblock %}
+
+{% block content %}
+<!-- Encabezado y filtro de año -->
+<div class="mb-6 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
+    <div>
+        <h1 class="text-2xl sm:text-3xl font-bold text-gray-900">Expedientes de Pago</h1>
+        <p class="mt-1 text-sm text-gray-500">
+            Busca por DNI o nombre del padre (o del estudiante) para consultar sus hijos y el expediente de pagos de cada uno.
+        </p>
+    </div>
+
+    <form method="get" action="{% url 'expedientes_pago' %}"
+          class="bg-white rounded-xl shadow-sm border border-gray-200 px-3.5 py-2 flex items-center space-x-2.5 self-start sm:self-auto">
+        <input type="hidden" name="padre" id="inputAnioPadre" value="{{ initial_padre_id|default:'' }}">
+        <input type="hidden" name="alumno" id="inputAnioAlumno" value="{{ initial_alumno_id|default:'' }}">
+        <label for="filtro_anio" class="text-xs font-bold text-gray-500 uppercase tracking-wider whitespace-nowrap">Año escolar</label>
+        <select id="filtro_anio" name="anio" onchange="this.form.submit()"
+                class="px-2.5 py-1.5 border border-gray-300 rounded-lg text-sm font-semibold text-gray-800 bg-white focus:outline-none focus:ring-2 focus:ring-colegio-500">
+            <option value="todos" {% if anio_seleccionado == None %}selected{% endif %}>Todos los años</option>
+            {% for a in anios %}
+            <option value="{{ a.id }}" {% if anio_seleccionado == a.id %}selected{% endif %}>
+                Año {{ a.anio }}
+            </option>
+            {% endfor %}
+        </select>
+    </form>
+</div>
+
+<!-- Buscador unificado -->
+<div class="bg-white rounded-2xl shadow-sm border border-gray-200 p-4 sm:p-5 mb-6 relative" id="buscadorWrapper">
+    <div class="relative">
+        <svg class="w-5 h-5 text-gray-400 absolute left-3.5 top-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-4.35-4.35M17 11A6 6 0 115 11a6 6 0 0112 0z"></path>
+        </svg>
+        <input type="text" id="inputBuscador" autocomplete="off"
+               placeholder="Buscar por DNI o nombre del padre, o nombre/apellido del estudiante..."
+               class="w-full pl-11 pr-24 py-2.5 border border-gray-300 rounded-xl text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-colegio-500 focus:border-colegio-500">
+        <button type="button" id="btnLimpiar"
+                class="hidden absolute right-2 top-1.5 px-3 py-1.5 text-xs font-semibold text-gray-600 hover:text-gray-900 bg-gray-100 hover:bg-gray-200 rounded-lg transition-colors">
+            Limpiar
+        </button>
+    </div>
+
+    <!-- Resultados desplegables -->
+    <div id="resultadosBusqueda"
+         class="hidden absolute left-4 right-4 sm:left-5 sm:right-5 top-full mt-1 bg-white rounded-xl shadow-xl border border-gray-200 z-30 max-h-72 overflow-y-auto divide-y divide-gray-100">
+    </div>
+</div>
+
+<!-- Contenedor principal: Izquierda (Padre + Lista de Hijos) | Derecha (Expediente del Hijo) -->
+<div id="contenedorExpediente" class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+    <!-- ══════════════════════════════════════════════════
+         COLUMNA IZQUIERDA (4 cols en desktop): Padre e Hijos
+    ══════════════════════════════════════════════════ -->
+    <div class="lg:col-span-4 space-y-4">
+
+        <!-- Tarjeta del Padre / Apoderado -->
+        <div class="bg-white rounded-2xl shadow-sm border border-gray-200 p-5">
+            <div class="flex items-center space-x-3.5">
+                <div id="padreAvatar" class="w-11 h-11 rounded-xl bg-colegio-600 text-white font-bold text-lg flex items-center justify-center flex-shrink-0">
+                    P
+                </div>
+                <div class="min-w-0 flex-1">
+                    <p class="text-xs font-bold text-colegio-700 uppercase tracking-wider">Padre / Apoderado</p>
+                    <h2 id="padreNombre" class="text-base font-bold text-gray-900 truncate">—</h2>
+                </div>
+            </div>
+
+            <div class="mt-4 pt-3.5 border-t border-gray-100 grid grid-cols-2 gap-3 text-xs">
+                <div>
+                    <span class="text-gray-400 block">DNI / Usuario</span>
+                    <span id="padreDni" class="font-mono font-bold text-gray-800">—</span>
+                </div>
+                <div>
+                    <span class="text-gray-400 block">Celular</span>
+                    <span id="padreTelefono" class="font-semibold text-gray-800">—</span>
+                </div>
+                <div class="col-span-2">
+                    <span class="text-gray-400 block">Correo</span>
+                    <span id="padreEmail" class="text-gray-700 truncate block">—</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Listado de Hijos del Padre -->
+        <div class="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden">
+            <div class="px-5 py-3.5 bg-gray-50 border-b border-gray-100 flex items-center justify-between">
+                <h3 class="text-xs font-bold text-gray-700 uppercase tracking-wider">Hijos del Apoderado</h3>
+                <span id="hijosContador" class="text-xs font-semibold text-gray-500">0</span>
+            </div>
+            <!-- En móvil permite desplazamiento horizontal o grilla limpia; en desktop lista vertical -->
+            <div id="listaHijos" class="p-3 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-2.5"></div>
+        </div>
+
+    </div>
+
+    <!-- ══════════════════════════════════════════════════
+         COLUMNA DERECHA (8 cols en desktop): Expediente del Hijo
+    ══════════════════════════════════════════════════ -->
+    <div class="lg:col-span-8">
+        <div class="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden">
+
+            <!-- Cabecera del Expediente del Hijo -->
+            <div class="p-5 sm:p-6 border-b border-gray-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                <div>
+                    <div class="flex items-center flex-wrap gap-2">
+                        <h2 id="alumnoNombre" class="text-xl font-bold text-gray-900">—</h2>
+                        <span id="alumnoGradoBadge" class="px-2.5 py-0.5 text-xs font-bold rounded-full bg-colegio-100 text-colegio-800">—</span>
+                    </div>
+                    <p class="text-xs text-gray-500 mt-1">
+                        Expediente de pensiones · <strong>{{ anio_label }}</strong>
+                    </p>
+                </div>
+
+                <a id="btnIrCobrar" href="{% url 'registrar_pago_admin' %}"
+                   class="inline-flex items-center justify-center px-4 py-2.5 bg-colegio-600 hover:bg-colegio-700 text-white text-xs sm:text-sm font-bold rounded-xl shadow-sm transition-colors">
+                    <svg class="w-4 h-4 mr-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
+                    </svg>
+                    Registrar Pago
+                </a>
+            </div>
+
+            <!-- Resumen rápido del expediente del hijo -->
+            <div class="grid grid-cols-3 divide-x divide-gray-100 bg-gray-50/70 border-b border-gray-100 text-center">
+                <div class="py-3 px-2">
+                    <p class="text-[11px] font-semibold text-gray-500 uppercase">Pagadas</p>
+                    <p id="resumenPagadas" class="text-base sm:text-lg font-bold text-green-700 mt-0.5">0</p>
+                </div>
+                <div class="py-3 px-2">
+                    <p class="text-[11px] font-semibold text-gray-500 uppercase">Pendientes</p>
+                    <p id="resumenPendientes" class="text-base sm:text-lg font-bold text-red-600 mt-0.5">0</p>
+                </div>
+                <div class="py-3 px-2">
+                    <p class="text-[11px] font-semibold text-gray-500 uppercase">Deuda</p>
+                    <p id="resumenDeuda" class="text-base sm:text-lg font-bold text-gray-900 mt-0.5">S/ 0.00</p>
+                </div>
+            </div>
+
+            <!-- A) VISTA ESCRITORIO (Tabla, oculta en móviles) -->
+            <div class="hidden md:block overflow-x-auto">
+                <table class="min-w-full divide-y divide-gray-200">
+                    <thead class="bg-gray-50">
+                        <tr class="text-left text-xs font-bold text-gray-500 uppercase tracking-wider">
+                            <th class="px-5 py-3">Mes</th>
+                            <th class="px-5 py-3">Estado</th>
+                            <th class="px-5 py-3">Monto</th>
+                            <th class="px-5 py-3">Vencimiento</th>
+                            <th class="px-5 py-3">Método / Operación</th>
+                            <th class="px-5 py-3 text-right">Comprobante / Acción</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tablaExpedienteDesktop" class="divide-y divide-gray-100 bg-white"></tbody>
+                </table>
+            </div>
+
+            <!-- B) VISTA MÓVIL (Tarjetas compactas, visible solo en móviles) -->
+            <div id="listaExpedienteMovil" class="md:hidden divide-y divide-gray-100"></div>
+
+        </div>
+    </div>
+
+</div>
+
+{{ familias_data|json_script:"familias-data" }}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+    const FAMILIAS = JSON.parse(document.getElementById('familias-data').textContent || '[]');
+    const INITIAL_PADRE_ID = {{ initial_padre_id|default:"null" }};
+    const INITIAL_ALUMNO_ID = {{ initial_alumno_id|default:"null" }};
+
+    const inputBuscador = document.getElementById('inputBuscador');
+    const btnLimpiar = document.getElementById('btnLimpiar');
+    const resultadosBusqueda = document.getElementById('resultadosBusqueda');
+
+    const padreAvatar = document.getElementById('padreAvatar');
+    const padreNombre = document.getElementById('padreNombre');
+    const padreDni = document.getElementById('padreDni');
+    const padreTelefono = document.getElementById('padreTelefono');
+    const padreEmail = document.getElementById('padreEmail');
+    const hijosContador = document.getElementById('hijosContador');
+    const listaHijos = document.getElementById('listaHijos');
+
+    const alumnoNombre = document.getElementById('alumnoNombre');
+    const alumnoGradoBadge = document.getElementById('alumnoGradoBadge');
+    const btnIrCobrar = document.getElementById('btnIrCobrar');
+    const resumenPagadas = document.getElementById('resumenPagadas');
+    const resumenPendientes = document.getElementById('resumenPendientes');
+    const resumenDeuda = document.getElementById('resumenDeuda');
+    const tablaExpedienteDesktop = document.getElementById('tablaExpedienteDesktop');
+    const listaExpedienteMovil = document.getElementById('listaExpedienteMovil');
+
+    const inputAnioPadre = document.getElementById('inputAnioPadre');
+    const inputAnioAlumno = document.getElementById('inputAnioAlumno');
+
+    let familiaActual = null;
+
+    function esc(str) {
+        const d = document.createElement('div');
+        d.textContent = str || '';
+        return d.innerHTML;
+    }
+
+    // ── 1. Buscador por Padre o Alumno ────────────────────────────
+    function mostrarResultados(termino) {
+        const q = (termino || '').trim().toLowerCase();
+        const items = [];
+
+        FAMILIAS.forEach(fam => {
+            const matchPadre = !q ||
+                fam.dni.toLowerCase().includes(q) ||
+                fam.nombre_completo.toLowerCase().includes(q);
+
+            if (matchPadre) {
+                items.push(`
+                    <button type="button" data-padre="${fam.id}"
+                            class="itemRes w-full text-left px-4 py-2.5 hover:bg-gray-50 flex items-center justify-between gap-2 text-sm">
+                        <div class="truncate">
+                            <span class="text-xs font-bold text-colegio-700 bg-colegio-50 px-2 py-0.5 rounded mr-1.5">Padre</span>
+                            <span class="font-semibold text-gray-900">${esc(fam.nombre_completo)}</span>
+                            <span class="text-xs text-gray-500 ml-1">(DNI: ${esc(fam.dni)})</span>
+                        </div>
+                        <span class="text-xs text-gray-500 flex-shrink-0">${fam.hijos.length} hijo(s)</span>
+                    </button>
+                `);
+            }
+
+            fam.hijos.forEach(h => {
+                const matchHijo = q && (
+                    h.nombre_completo.toLowerCase().includes(q) ||
+                    h.grado.toLowerCase().includes(q)
+                );
+                if (matchHijo) {
+                    items.push(`
+                        <button type="button" data-padre="${fam.id}" data-alumno="${h.id}"
+                                class="itemRes w-full text-left px-4 py-2.5 hover:bg-gray-50 flex items-center justify-between gap-2 text-sm">
+                            <div class="truncate">
+                                <span class="text-xs font-bold text-blue-700 bg-blue-50 px-2 py-0.5 rounded mr-1.5">Alumno</span>
+                                <span class="font-semibold text-gray-900">${esc(h.nombre_completo)}</span>
+                                <span class="text-xs text-gray-500 ml-1">· ${esc(h.grado)}</span>
+                            </div>
+                            <span class="text-xs text-gray-500 flex-shrink-0">DNI Padre: ${esc(fam.dni)}</span>
+                        </button>
+                    `);
+                }
+            });
+        });
+
+        resultadosBusqueda.innerHTML = items.length
+            ? items.join('')
+            : '<div class="px-4 py-3 text-xs text-gray-500">No se encontraron resultados.</div>';
+
+        resultadosBusqueda.querySelectorAll('.itemRes').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const pId = parseInt(btn.dataset.padre, 10);
+                const aId = btn.dataset.alumno ? parseInt(btn.dataset.alumno, 10) : null;
+                seleccionarFamilia(pId, aId);
+                resultadosBusqueda.classList.add('hidden');
+            });
+        });
+
+        resultadosBusqueda.classList.remove('hidden');
+    }
+
+    // ── 2. Cargar Padre y lista izquierda de Hijos ────────────────
+    function seleccionarFamilia(padreId, alumnoIdPreferido) {
+        const fam = FAMILIAS.find(f => f.id === padreId);
+        if (!fam) return;
+        familiaActual = fam;
+        inputAnioPadre.value = fam.id;
+
+        inputBuscador.value = `${fam.nombre_completo} (DNI: ${fam.dni})`;
+        btnLimpiar.classList.remove('hidden');
+
+        padreAvatar.textContent = (fam.nombre_completo.charAt(0) || 'P').toUpperCase();
+        padreNombre.textContent = fam.nombre_completo;
+        padreDni.textContent = fam.dni;
+        padreTelefono.textContent = fam.telefono;
+        padreEmail.textContent = fam.email;
+        hijosContador.textContent = `${fam.hijos.length} hijo(s)`;
+
+        const hijoActivo = (alumnoIdPreferido && fam.hijos.find(h => h.id === alumnoIdPreferido))
+            || fam.hijos[0]
+            || null;
+
+        renderizarListaHijos(fam, hijoActivo ? hijoActivo.id : null);
+        if (hijoActivo) {
+            mostrarExpedienteHijo(hijoActivo);
+        }
+    }
+
+    function renderizarListaHijos(fam, hijoActivoId) {
+        if (!fam.hijos.length) {
+            listaHijos.innerHTML = '<p class="text-xs text-gray-500 p-2">Sin hijos registrados.</p>';
+            return;
+        }
+
+        listaHijos.innerHTML = fam.hijos.map(h => {
+            const activo = h.id === hijoActivoId;
+            const clases = activo
+                ? 'border-colegio-600 bg-colegio-50/80 ring-1 ring-colegio-500'
+                : 'border-gray-200 bg-white hover:bg-gray-50';
+            const estadoBadge = h.pendientes_count > 0
+                ? `<span class="px-2 py-0.5 text-[11px] font-bold rounded-full bg-red-100 text-red-700">${h.pendientes_count} pend.</span>`
+                : `<span class="px-2 py-0.5 text-[11px] font-bold rounded-full bg-green-100 text-green-700">Al día</span>`;
+
+            return `
+                <button type="button" data-id="${h.id}"
+                        class="btnHijo w-full text-left p-3.5 rounded-xl border transition-all flex items-center justify-between gap-2 ${clases}">
+                    <div class="min-w-0">
+                        <p class="text-sm font-bold text-gray-900 truncate">${esc(h.nombre_completo)}</p>
+                        <p class="text-xs text-gray-500 mt-0.5">${esc(h.grado)} · ${h.pagados_count}/${h.total_cuotas} pagadas</p>
+                    </div>
+                    <div class="flex-shrink-0">${estadoBadge}</div>
+                </button>
+            `;
+        }).join('');
+
+        listaHijos.querySelectorAll('.btnHijo').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const h = fam.hijos.find(x => x.id === parseInt(btn.dataset.id, 10));
+                if (h) {
+                    renderizarListaHijos(fam, h.id);
+                    mostrarExpedienteHijo(h);
+                }
+            });
+        });
+    }
+
+    // ── 3. Mostrar expediente derecho (Desktop tabla + Móvil cards) ─
+    function mostrarExpedienteHijo(hijo) {
+        inputAnioAlumno.value = hijo.id;
+        alumnoNombre.textContent = hijo.nombre_completo;
+        alumnoGradoBadge.textContent = hijo.grado;
+        btnIrCobrar.href = `/pagos/registrar/?alumno=${hijo.id}`;
+
+        resumenPagadas.textContent = `${hijo.pagados_count} (S/ ${hijo.pagado_total})`;
+        resumenPendientes.textContent = hijo.pendientes_count;
+        resumenDeuda.textContent = `S/ ${hijo.deuda_total}`;
+
+        if (!hijo.pensiones.length) {
+            const vacioHtml = '<tr><td colspan="6" class="px-5 py-8 text-center text-sm text-gray-500">Sin pensiones en este año escolar.</td></tr>';
+            tablaExpedienteDesktop.innerHTML = vacioHtml;
+            listaExpedienteMovil.innerHTML = '<div class="p-6 text-center text-sm text-gray-500">Sin pensiones en este año escolar.</div>';
+            return;
+        }
+
+        // Renderizar tabla Desktop
+        tablaExpedienteDesktop.innerHTML = hijo.pensiones.map(p => {
+            const badge = p.pagado
+                ? '<span class="px-2.5 py-0.5 text-xs font-bold rounded-full bg-green-100 text-green-800">Pagado</span>'
+                : (p.vencida
+                    ? '<span class="px-2.5 py-0.5 text-xs font-bold rounded-full bg-red-100 text-red-800">Vencida</span>'
+                    : '<span class="px-2.5 py-0.5 text-xs font-bold rounded-full bg-amber-100 text-amber-800">Pendiente</span>');
+
+            const detallePago = p.pagado && p.pago
+                ? `<div class="text-xs font-semibold text-gray-800">${esc(p.pago.metodo)}</div>
+                   <div class="text-xs text-gray-500">N° ${esc(p.pago.numero_operacion)} · ${esc(p.pago.fecha)}</div>`
+                : '<span class="text-xs text-gray-400">—</span>';
+
+            let accion = '';
+            if (p.pagado) {
+                accion = (p.pago && p.pago.comprobante_url)
+                    ? `<a href="${esc(p.pago.comprobante_url)}" target="_blank" rel="noopener" class="text-xs font-bold text-colegio-700 hover:underline">Ver comprobante</a>`
+                    : '<span class="text-xs text-gray-400">Sin archivo</span>';
+            } else {
+                accion = `<a href="/pagos/registrar/?alumno=${hijo.id}&pension=${p.id}" class="inline-flex items-center px-3 py-1 bg-colegio-600 hover:bg-colegio-700 text-white text-xs font-bold rounded-lg transition-colors">Cobrar</a>`;
+            }
+
+            return `
+                <tr class="hover:bg-gray-50">
+                    <td class="px-5 py-3.5 whitespace-nowrap">
+                        <span class="text-sm font-bold text-gray-900">${esc(p.mes)}</span>
+                        <span class="text-xs text-gray-400 ml-1">${p.anio}</span>
+                    </td>
+                    <td class="px-5 py-3.5 whitespace-nowrap">${badge}</td>
+                    <td class="px-5 py-3.5 whitespace-nowrap text-sm font-semibold text-gray-900">S/ ${esc(p.monto)}</td>
+                    <td class="px-5 py-3.5 whitespace-nowrap text-xs text-gray-500">${esc(p.vencimiento)}</td>
+                    <td class="px-5 py-3.5 whitespace-nowrap">${detallePago}</td>
+                    <td class="px-5 py-3.5 whitespace-nowrap text-right">${accion}</td>
+                </tr>
+            `;
+        }).join('');
+
+        // Renderizar tarjetas Móvil
+        listaExpedienteMovil.innerHTML = hijo.pensiones.map(p => {
+            const badge = p.pagado
+                ? '<span class="px-2 py-0.5 text-xs font-bold rounded-full bg-green-100 text-green-800">Pagado</span>'
+                : (p.vencida
+                    ? '<span class="px-2 py-0.5 text-xs font-bold rounded-full bg-red-100 text-red-800">Vencida</span>'
+                    : '<span class="px-2 py-0.5 text-xs font-bold rounded-full bg-amber-100 text-amber-800">Pendiente</span>');
+
+            const infoExtra = p.pagado && p.pago
+                ? `<div class="mt-2 pt-2 border-t border-gray-100 flex items-center justify-between text-xs text-gray-600">
+                       <span>${esc(p.pago.metodo)} · N° ${esc(p.pago.numero_operacion)}</span>
+                       ${p.pago.comprobante_url ? `<a href="${esc(p.pago.comprobante_url)}" target="_blank" class="font-bold text-colegio-700 underline">Voucher</a>` : ''}
+                   </div>`
+                : `<div class="mt-2.5 flex justify-end">
+                       <a href="/pagos/registrar/?alumno=${hijo.id}&pension=${p.id}" class="px-3 py-1.5 bg-colegio-600 text-white text-xs font-bold rounded-lg">Cobrar S/ ${esc(p.monto)}</a>
+                   </div>`;
+
+            return `
+                <div class="p-4">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <span class="text-sm font-bold text-gray-900">${esc(p.mes)} ${p.anio}</span>
+                            <span class="block text-xs text-gray-500">Vence: ${esc(p.vencimiento)}</span>
+                        </div>
+                        <div class="text-right">
+                            <span class="text-sm font-bold text-gray-900 block mb-1">S/ ${esc(p.monto)}</span>
+                            ${badge}
+                        </div>
+                    </div>
+                    ${infoExtra}
+                </div>
+            `;
+        }).join('');
+    }
+
+    inputBuscador.addEventListener('focus', () => mostrarResultados(inputBuscador.value));
+    inputBuscador.addEventListener('input', e => mostrarResultados(e.target.value));
+
+    btnLimpiar.addEventListener('click', () => {
+        inputBuscador.value = '';
+        btnLimpiar.classList.add('hidden');
+        mostrarResultados('');
+        inputBuscador.focus();
+    });
+
+    document.addEventListener('click', e => {
+        if (!document.getElementById('buscadorWrapper').contains(e.target)) {
+            resultadosBusqueda.classList.add('hidden');
+        }
+    });
+
+    // Inicializar con el alumno/padre indicado por URL o el primero disponible
+    if (INITIAL_ALUMNO_ID) {
+        const fam = FAMILIAS.find(f => f.hijos.some(h => h.id === INITIAL_ALUMNO_ID));
+        if (fam) seleccionarFamilia(fam.id, INITIAL_ALUMNO_ID);
+    } else if (INITIAL_PADRE_ID) {
+        seleccionarFamilia(INITIAL_PADRE_ID, null);
+    } else if (FAMILIAS.length > 0) {
+        seleccionarFamilia(FAMILIAS[0].id, null);
+    }
+})();
+</script>
+{% endblock %}

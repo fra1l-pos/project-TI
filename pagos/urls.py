@@ -4,6 +4,8 @@ from pagos.views import administrativo, padre
 urlpatterns = [
     # ── Administrativo ──────────────────────────────────────────
     path('', administrativo.admin_dashboard, name='admin_dashboard'),
+    path('registrar/', administrativo.registrar_pago_admin, name='registrar_pago_admin'),
+    path('expedientes/', administrativo.expedientes_pago, name='expedientes_pago'),
     path('anio/crear/', administrativo.crear_anio, name='crear_anio'),
     path('pensiones/alumno/<int:alumno_id>/', administrativo.pensiones_alumno, name='pensiones_alumno'),
     path('deudores/', administrativo.deudores, name='deudores'),

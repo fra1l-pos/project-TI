@@ -1,0 +1,13 @@
+{
+  "name": "portal-pagos-colegio-iti",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Sistema de gestión de pagos escolares - Colegio ITI",
+  "scripts": {
+    "build": "tailwindcss -i ./static/css/input.css -o ./static/css/tailwind.css --minify",
+    "watch": "tailwindcss -i ./static/css/input.css -o ./static/css/tailwind.css --watch"
+  },
+  "devDependencies": {
+    "tailwindcss": "^3.4.17"
+  }
+}

@@ -1,37 +1,18 @@
+{% load static %}
 <!DOCTYPE html>
 <html lang="es">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{% block title %}Portal de Pagos - Colegio ITI{% endblock %}</title>
-    <!-- TailwindCSS v3 CDN -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script>
-        tailwind.config = {
-            theme: {
-                extend: {
-                    colors: {
-                        colegio: {
-                            50: '#f0fdf4',
-                            100: '#dcfce7',
-                            200: '#bbf7d0',
-                            500: '#22c55e',
-                            600: '#16a34a',
-                            700: '#15803d',
-                            800: '#166534',
-                            900: '#14532d',
-                        }
-                    }
-                }
-            }
-        }
-    </script>
+    <!-- TailwindCSS Local Compilado -->
+    <link rel="stylesheet" href="{% static 'css/tailwind.css' %}">
 </head>
 <body class="bg-gray-50 text-gray-800 font-sans antialiased min-h-screen flex flex-col md:flex-row">
     
     {% if user.is_authenticated and not user.es_padre %}
     <!-- Sidebar Administrador Modernizado -->
-    <aside class="w-full md:w-64 bg-colegio-900 text-white flex-shrink-0 shadow-2xl flex flex-col justify-between">
+    <aside id="sidebarMenu" class="hidden md:flex w-full md:w-64 bg-colegio-900 text-white flex-shrink-0 shadow-2xl flex-col justify-between">
         <div>
             <!-- Header Marca -->
             <div class="p-6 border-b border-colegio-800 flex items-center space-x-3">
@@ -48,35 +29,75 @@
             </div>
 
             <!-- Navegación -->
+            {% with current_url=request.resolver_match.url_name %}
             <nav class="px-4 py-6 space-y-1.5">
-                <a href="{% url 'admin_dashboard' %}" class="flex items-center px-4 py-3 rounded-xl text-sm font-medium transition-all duration-150 hover:bg-colegio-800 hover:text-white group text-gray-200">
-                    <svg class="w-5 h-5 mr-3 text-colegio-400 group-hover:text-white transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <a href="{% url 'admin_dashboard' %}"
+                   class="flex items-center px-4 py-3 rounded-xl text-sm transition-all duration-150 group {% if current_url == 'admin_dashboard' or current_url == 'deudores' %}bg-colegio-600 text-white font-semibold shadow-md{% else %}text-gray-200 font-medium hover:bg-colegio-800 hover:text-white{% endif %}">
+                    <svg class="w-5 h-5 mr-3 transition-colors {% if current_url == 'admin_dashboard' or current_url == 'deudores' %}text-white{% else %}text-colegio-400 group-hover:text-white{% endif %}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"></path>
                     </svg>
-                    Dashboard
+                    <span>Dashboard</span>
+                    {% if current_url == 'admin_dashboard' or current_url == 'deudores' %}
+                    <span class="ml-auto w-2 h-2 rounded-full bg-white"></span>
+                    {% endif %}
+                </a>
+
+                <a href="{% url 'registrar_pago_admin' %}"
+                   class="flex items-center px-4 py-3 rounded-xl text-sm transition-all duration-150 group {% if current_url == 'registrar_pago_admin' %}bg-colegio-600 text-white font-semibold shadow-md{% else %}text-gray-200 font-medium hover:bg-colegio-800 hover:text-white{% endif %}">
+                    <svg class="w-5 h-5 mr-3 transition-colors {% if current_url == 'registrar_pago_admin' %}text-white{% else %}text-colegio-400 group-hover:text-white{% endif %}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z"></path>
+                    </svg>
+                    <span>Registrar Pago</span>
+                    {% if current_url == 'registrar_pago_admin' %}
+                    <span class="ml-auto w-2 h-2 rounded-full bg-white"></span>
+                    {% endif %}
+                </a>
+
+                <a href="{% url 'expedientes_pago' %}"
+                   class="flex items-center px-4 py-3 rounded-xl text-sm transition-all duration-150 group {% if current_url == 'expedientes_pago' or current_url == 'pensiones_alumno' %}bg-colegio-600 text-white font-semibold shadow-md{% else %}text-gray-200 font-medium hover:bg-colegio-800 hover:text-white{% endif %}">
+                    <svg class="w-5 h-5 mr-3 transition-colors {% if current_url == 'expedientes_pago' or current_url == 'pensiones_alumno' %}text-white{% else %}text-colegio-400 group-hover:text-white{% endif %}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                    </svg>
+                    <span>Expedientes de Pago</span>
+                    {% if current_url == 'expedientes_pago' or current_url == 'pensiones_alumno' %}
+                    <span class="ml-auto w-2 h-2 rounded-full bg-white"></span>
+                    {% endif %}
                 </a>
                 
-                <a href="{% url 'lista_alumnos' %}" class="flex items-center px-4 py-3 rounded-xl text-sm font-medium transition-all duration-150 hover:bg-colegio-800 hover:text-white group text-gray-200">
-                    <svg class="w-5 h-5 mr-3 text-colegio-400 group-hover:text-white transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <a href="{% url 'lista_alumnos' %}"
+                   class="flex items-center px-4 py-3 rounded-xl text-sm transition-all duration-150 group {% if current_url == 'lista_alumnos' or current_url == 'crear_alumno' or current_url == 'editar_alumno' %}bg-colegio-600 text-white font-semibold shadow-md{% else %}text-gray-200 font-medium hover:bg-colegio-800 hover:text-white{% endif %}">
+                    <svg class="w-5 h-5 mr-3 transition-colors {% if current_url == 'lista_alumnos' or current_url == 'crear_alumno' or current_url == 'editar_alumno' %}text-white{% else %}text-colegio-400 group-hover:text-white{% endif %}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"></path>
                     </svg>
-                    Alumnos y Secciones
+                    <span>Alumnos y Secciones</span>
+                    {% if current_url == 'lista_alumnos' or current_url == 'crear_alumno' or current_url == 'editar_alumno' %}
+                    <span class="ml-auto w-2 h-2 rounded-full bg-white"></span>
+                    {% endif %}
                 </a>
 
-                <a href="{% url 'carga_masiva_alumnos' %}" class="flex items-center px-4 py-3 rounded-xl text-sm font-medium transition-all duration-150 hover:bg-colegio-800 hover:text-white group text-gray-200">
-                    <svg class="w-5 h-5 mr-3 text-colegio-400 group-hover:text-white transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <a href="{% url 'carga_masiva_alumnos' %}"
+                   class="flex items-center px-4 py-3 rounded-xl text-sm transition-all duration-150 group {% if current_url == 'carga_masiva_alumnos' %}bg-colegio-600 text-white font-semibold shadow-md{% else %}text-gray-200 font-medium hover:bg-colegio-800 hover:text-white{% endif %}">
+                    <svg class="w-5 h-5 mr-3 transition-colors {% if current_url == 'carga_masiva_alumnos' %}text-white{% else %}text-colegio-400 group-hover:text-white{% endif %}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"></path>
                     </svg>
-                    Carga Masiva (Excel)
+                    <span>Carga Masiva (Excel)</span>
+                    {% if current_url == 'carga_masiva_alumnos' %}
+                    <span class="ml-auto w-2 h-2 rounded-full bg-white"></span>
+                    {% endif %}
                 </a>
 
-                <a href="{% url 'crear_anio' %}" class="flex items-center px-4 py-3 rounded-xl text-sm font-medium transition-all duration-150 hover:bg-colegio-800 hover:text-white group text-gray-200">
-                    <svg class="w-5 h-5 mr-3 text-colegio-400 group-hover:text-white transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <a href="{% url 'crear_anio' %}"
+                   class="flex items-center px-4 py-3 rounded-xl text-sm transition-all duration-150 group {% if current_url == 'crear_anio' %}bg-colegio-600 text-white font-semibold shadow-md{% else %}text-gray-200 font-medium hover:bg-colegio-800 hover:text-white{% endif %}">
+                    <svg class="w-5 h-5 mr-3 transition-colors {% if current_url == 'crear_anio' %}text-white{% else %}text-colegio-400 group-hover:text-white{% endif %}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
                     </svg>
-                    Aperturar Año Escolar
+                    <span>Aperturar Año Escolar</span>
+                    {% if current_url == 'crear_anio' %}
+                    <span class="ml-auto w-2 h-2 rounded-full bg-white"></span>
+                    {% endif %}
                 </a>
             </nav>
+            {% endwith %}
         </div>
 
         <!-- Usuario y Cerrar Sesión -->
@@ -103,7 +124,7 @@
     </aside>
     {% elif user.is_authenticated and user.es_padre %}
     <!-- Sidebar Padre / Apoderado -->
-    <aside class="w-full md:w-64 bg-colegio-900 text-white flex-shrink-0 shadow-2xl flex flex-col justify-between">
+    <aside id="sidebarMenu" class="hidden md:flex w-full md:w-64 bg-colegio-900 text-white flex-shrink-0 shadow-2xl flex-col justify-between">
         <div>
             <!-- Header Marca -->
             <div class="p-6 border-b border-colegio-800 flex items-center space-x-3">
@@ -120,31 +141,44 @@
             </div>
 
             <!-- Navegación -->
+            {% with current_url=request.resolver_match.url_name %}
             <nav class="px-4 py-6 space-y-1.5">
-                <a href="{% url 'padre_dashboard' %}" class="flex items-center px-4 py-3 rounded-xl text-sm font-medium transition-all duration-150 hover:bg-colegio-800 hover:text-white group text-gray-200">
-                    <svg class="w-5 h-5 mr-3 text-colegio-400 group-hover:text-white transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <a href="{% url 'padre_dashboard' %}"
+                   class="flex items-center px-4 py-3 rounded-xl text-sm transition-all duration-150 group {% if current_url == 'padre_dashboard' %}bg-colegio-600 text-white font-semibold shadow-md{% else %}text-gray-200 font-medium hover:bg-colegio-800 hover:text-white{% endif %}">
+                    <svg class="w-5 h-5 mr-3 transition-colors {% if current_url == 'padre_dashboard' %}text-white{% else %}text-colegio-400 group-hover:text-white{% endif %}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"></path>
                     </svg>
-                    Mis Hijos
+                    <span>Mis Hijos</span>
+                    {% if current_url == 'padre_dashboard' %}
+                    <span class="ml-auto w-2 h-2 rounded-full bg-white"></span>
+                    {% endif %}
                 </a>
 
-                <a href="{% url 'pendientes_pago' %}" class="flex items-center px-4 py-3 rounded-xl text-sm font-medium transition-all duration-150 hover:bg-colegio-800 hover:text-white group text-gray-200">
-                    <svg class="w-5 h-5 mr-3 text-colegio-400 group-hover:text-white transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <a href="{% url 'pendientes_pago' %}"
+                   class="flex items-center px-4 py-3 rounded-xl text-sm transition-all duration-150 group {% if current_url == 'pendientes_pago' or current_url == 'registrar_pago' %}bg-colegio-600 text-white font-semibold shadow-md{% else %}text-gray-200 font-medium hover:bg-colegio-800 hover:text-white{% endif %}">
+                    <svg class="w-5 h-5 mr-3 transition-colors {% if current_url == 'pendientes_pago' or current_url == 'registrar_pago' %}text-white{% else %}text-colegio-400 group-hover:text-white{% endif %}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"></path>
                     </svg>
-                    Registrar Pago
+                    <span>Registrar Pago</span>
+                    {% if current_url == 'pendientes_pago' or current_url == 'registrar_pago' %}
+                    <span class="ml-auto w-2 h-2 rounded-full bg-white"></span>
+                    {% endif %}
                 </a>
 
-                <a href="{% url 'notificaciones_lista' %}" class="flex items-center px-4 py-3 rounded-xl text-sm font-medium transition-all duration-150 hover:bg-colegio-800 hover:text-white group text-gray-200">
-                    <svg class="w-5 h-5 mr-3 text-colegio-400 group-hover:text-white transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <a href="{% url 'notificaciones_lista' %}"
+                   class="flex items-center px-4 py-3 rounded-xl text-sm transition-all duration-150 group {% if current_url == 'notificaciones_lista' %}bg-colegio-600 text-white font-semibold shadow-md{% else %}text-gray-200 font-medium hover:bg-colegio-800 hover:text-white{% endif %}">
+                    <svg class="w-5 h-5 mr-3 transition-colors {% if current_url == 'notificaciones_lista' %}text-white{% else %}text-colegio-400 group-hover:text-white{% endif %}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"></path>
                     </svg>
-                    Notificaciones
+                    <span>Notificaciones</span>
                     {% if user.notificaciones_no_leidas_count > 0 %}
                     <span class="ml-auto px-2 py-0.5 text-xs font-bold rounded-full bg-amber-500 text-white">{{ user.notificaciones_no_leidas_count }}</span>
+                    {% elif current_url == 'notificaciones_lista' %}
+                    <span class="ml-auto w-2 h-2 rounded-full bg-white"></span>
                     {% endif %}
                 </a>
             </nav>
+            {% endwith %}
         </div>
 
         <!-- Usuario y Cerrar Sesión -->
@@ -176,7 +210,15 @@
         
         <!-- Topbar solo visible en móviles -->
         <header class="bg-white shadow-sm h-16 flex items-center justify-between px-4 sm:px-6 md:hidden">
-            <div class="flex items-center space-x-2">
+            <div class="flex items-center space-x-2.5">
+                {% if user.is_authenticated %}
+                <button type="button" onclick="document.getElementById('sidebarMenu')?.classList.toggle('hidden'); document.getElementById('sidebarMenu')?.classList.toggle('flex');"
+                        class="p-2 rounded-lg text-gray-600 hover:bg-gray-100 focus:outline-none" aria-label="Abrir menú">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path>
+                    </svg>
+                </button>
+                {% endif %}
                 <div class="w-8 h-8 rounded-lg bg-colegio-600 flex items-center justify-center text-white font-bold">
                     ITI
                 </div>

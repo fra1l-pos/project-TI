@@ -1,0 +1,349 @@
+{% extends 'layout/base.html' %}
+
+{% block title %}Registrar Pago{% endblock %}
+
+{% block content %}
+<div class="max-w-2xl mx-auto">
+
+    <!-- Encabezado simple -->
+    <div class="mb-6">
+        <h1 class="text-2xl font-bold text-gray-900">Registrar Pago</h1>
+        <p class="mt-1 text-sm text-gray-500">
+            Busca por padre (DNI o nombre) o directamente por el nombre del alumno.
+        </p>
+    </div>
+
+    {% if form_errors %}
+    <div class="mb-5 p-4 bg-red-50 border border-red-200 rounded-xl text-sm text-red-700">
+        {% for err in form_errors %}
+        <p>• {{ err }}</p>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    <div class="bg-white rounded-2xl shadow-sm border border-gray-200 p-6 space-y-6">
+
+        <!-- 1. BUSCADOR (Padre o Alumno) -->
+        <div class="relative" id="buscadorWrapper">
+            <label for="inputBuscador" class="block text-sm font-semibold text-gray-700 mb-1.5">
+                1. Buscar Padre o Alumno
+            </label>
+            <div class="relative">
+                <input type="text" id="inputBuscador" autocomplete="off"
+                       placeholder="Escribe DNI o nombre del padre, o nombre del hijo..."
+                       class="w-full pl-10 pr-20 py-2.5 border border-gray-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-colegio-500 focus:border-colegio-500">
+                <svg class="w-4 h-4 text-gray-400 absolute left-3.5 top-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-4.35-4.35M17 11A6 6 0 115 11a6 6 0 0112 0z"></path>
+                </svg>
+                <button type="button" id="btnLimpiar"
+                        class="hidden absolute right-2 top-1.5 px-2.5 py-1 text-xs font-medium text-gray-500 hover:text-gray-800 bg-gray-100 rounded-lg">
+                    Cambiar
+                </button>
+            </div>
+
+            <!-- Lista desplegable de resultados -->
+            <div id="resultadosBusqueda"
+                 class="hidden absolute left-0 right-0 mt-1 bg-white rounded-xl shadow-lg border border-gray-200 z-30 max-h-64 overflow-y-auto divide-y divide-gray-100">
+            </div>
+
+            <!-- Ficha compacta del Padre (aparece al seleccionar) -->
+            <div id="fichaPadre" class="hidden mt-3 p-3.5 rounded-xl bg-gray-50 border border-gray-200 flex items-center justify-between gap-3">
+                <div class="text-sm">
+                    <p class="font-bold text-gray-900">
+                        Apoderado: <span id="padreNombre" class="font-normal text-gray-800">—</span>
+                    </p>
+                    <p class="text-xs text-gray-500 mt-0.5">
+                        DNI: <strong id="padreDni" class="text-gray-700">—</strong>
+                        <span class="mx-1.5">·</span>
+                        Tel: <span id="padreTelefono">—</span>
+                    </p>
+                </div>
+                <a id="linkHistorial" href="#" class="text-xs font-semibold text-colegio-700 hover:underline whitespace-nowrap">
+                    Ver historial &rarr;
+                </a>
+            </div>
+        </div>
+
+        <!-- FORMULARIO DE PAGO -->
+        <form method="post" action="{% url 'registrar_pago_admin' %}" enctype="multipart/form-data" id="formPago" class="space-y-5 pt-2 border-t border-gray-100">
+            {% csrf_token %}
+
+            <!-- 2. SELECCIÓN DE HIJO Y CUOTA -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                    <label for="selectHijo" class="block text-sm font-semibold text-gray-700 mb-1.5">
+                        2. Hijo / Alumno
+                    </label>
+                    <select id="selectHijo" disabled
+                            class="w-full px-3 py-2.5 border border-gray-300 rounded-xl text-sm bg-white disabled:bg-gray-50 disabled:text-gray-400 focus:outline-none focus:ring-2 focus:ring-colegio-500">
+                        <option value="">— Busca primero arriba —</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label for="selectPension" class="block text-sm font-semibold text-gray-700 mb-1.5">
+                        3. Mes pendiente
+                    </label>
+                    <select name="pension_id" id="selectPension" required disabled
+                            class="w-full px-3 py-2.5 border border-gray-300 rounded-xl text-sm bg-white disabled:bg-gray-50 disabled:text-gray-400 focus:outline-none focus:ring-2 focus:ring-colegio-500">
+                        <option value="">— Selecciona un alumno —</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- 3. DATOS DEL PAGO -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                    <label for="selectMetodo" class="block text-sm font-semibold text-gray-700 mb-1.5">
+                        Método de pago
+                    </label>
+                    <select name="metodo_pago" id="selectMetodo"
+                            class="w-full px-3 py-2.5 border border-gray-300 rounded-xl text-sm bg-white focus:outline-none focus:ring-2 focus:ring-colegio-500">
+                        {% for valor, etiqueta in metodos_pago %}
+                        <option value="{{ valor }}" {% if post_values.metodo_pago == valor %}selected{% endif %}>{{ etiqueta }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div>
+                    <label for="inputMonto" class="block text-sm font-semibold text-gray-700 mb-1.5">
+                        Monto a pagar (S/)
+                    </label>
+                    <input type="number" step="0.01" name="monto_pagado" id="inputMonto" readonly
+                           placeholder="0.00"
+                           class="w-full px-3 py-2.5 border border-gray-300 rounded-xl text-sm bg-gray-50 font-bold text-gray-900 focus:outline-none">
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                    <label for="inputOperacion" class="block text-sm font-semibold text-gray-700 mb-1.5">
+                        N° de recibo / operación <span class="text-red-500">*</span>
+                    </label>
+                    <input type="text" name="numero_operacion" id="inputOperacion" required
+                           value="{{ post_values.numero_operacion|default:'' }}"
+                           placeholder="Ej: REC-00150 o N° operación"
+                           class="w-full px-3 py-2.5 border border-gray-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-colegio-500">
+                </div>
+
+                <div>
+                    <label for="inputComprobante" class="block text-sm font-semibold text-gray-700 mb-1.5">
+                        Comprobante <span class="text-xs font-normal text-gray-400">(opcional)</span>
+                    </label>
+                    <input type="file" name="comprobante" id="inputComprobante" accept="image/*,.pdf"
+                           class="w-full text-xs text-gray-600 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-colegio-50 file:text-colegio-700 hover:file:bg-colegio-100 border border-gray-300 rounded-xl p-1.5">
+                </div>
+            </div>
+
+            <button type="submit" id="btnSubmit" disabled
+                    class="w-full py-2.5 px-4 bg-colegio-600 hover:bg-colegio-700 disabled:opacity-50 disabled:cursor-not-allowed text-white font-semibold rounded-xl shadow-sm transition-colors text-sm">
+                Registrar Pago
+            </button>
+        </form>
+
+    </div>
+</div>
+
+{{ familias_data|json_script:"familias-data" }}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+    const FAMILIAS = JSON.parse(document.getElementById('familias-data').textContent || '[]');
+    const INITIAL_PADRE_ID = {{ initial_padre_id|default:"null" }};
+    const INITIAL_ALUMNO_ID = {{ initial_alumno_id|default:"null" }};
+    const INITIAL_PENSION_ID = {{ initial_pension_id|default:"null" }};
+
+    const inputBuscador = document.getElementById('inputBuscador');
+    const btnLimpiar = document.getElementById('btnLimpiar');
+    const resultadosBusqueda = document.getElementById('resultadosBusqueda');
+    const fichaPadre = document.getElementById('fichaPadre');
+    const padreNombre = document.getElementById('padreNombre');
+    const padreDni = document.getElementById('padreDni');
+    const padreTelefono = document.getElementById('padreTelefono');
+    const linkHistorial = document.getElementById('linkHistorial');
+
+    const selectHijo = document.getElementById('selectHijo');
+    const selectPension = document.getElementById('selectPension');
+    const inputMonto = document.getElementById('inputMonto');
+    const btnSubmit = document.getElementById('btnSubmit');
+
+    let familiaActual = null;
+
+    function esc(str) {
+        const d = document.createElement('div');
+        d.textContent = str || '';
+        return d.innerHTML;
+    }
+
+    function mostrarResultados(termino) {
+        const q = (termino || '').trim().toLowerCase();
+        const items = [];
+
+        FAMILIAS.forEach(fam => {
+            const coincidePadre = !q ||
+                fam.dni.toLowerCase().includes(q) ||
+                fam.nombre_completo.toLowerCase().includes(q);
+
+            if (coincidePadre) {
+                items.push(`
+                    <button type="button" data-padre="${fam.id}"
+                            class="itemRes w-full text-left px-4 py-2.5 hover:bg-gray-50 flex items-center justify-between text-sm">
+                        <div>
+                            <span class="text-xs font-bold text-colegio-700 bg-colegio-50 px-2 py-0.5 rounded mr-1.5">Padre</span>
+                            <span class="font-semibold text-gray-900">${esc(fam.nombre_completo)}</span>
+                            <span class="text-xs text-gray-500 ml-1">(DNI: ${esc(fam.dni)})</span>
+                        </div>
+                        <span class="text-xs text-gray-500">${fam.hijos.length} hijo(s)</span>
+                    </button>
+                `);
+            }
+
+            fam.hijos.forEach(h => {
+                const coincideHijo = q && (
+                    h.nombre_completo.toLowerCase().includes(q) ||
+                    h.grado.toLowerCase().includes(q)
+                );
+                if (coincideHijo) {
+                    items.push(`
+                        <button type="button" data-padre="${fam.id}" data-alumno="${h.id}"
+                                class="itemRes w-full text-left px-4 py-2.5 hover:bg-gray-50 flex items-center justify-between text-sm">
+                            <div>
+                                <span class="text-xs font-bold text-blue-700 bg-blue-50 px-2 py-0.5 rounded mr-1.5">Alumno</span>
+                                <span class="font-semibold text-gray-900">${esc(h.nombre_completo)}</span>
+                                <span class="text-xs text-gray-500 ml-1">· ${esc(h.grado)}</span>
+                            </div>
+                            <span class="text-xs text-gray-500">Padre: ${esc(fam.nombre_completo)}</span>
+                        </button>
+                    `);
+                }
+            });
+        });
+
+        resultadosBusqueda.innerHTML = items.length
+            ? items.join('')
+            : '<div class="px-4 py-3 text-xs text-gray-500">Sin coincidencias.</div>';
+
+        resultadosBusqueda.querySelectorAll('.itemRes').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const pId = parseInt(btn.dataset.padre, 10);
+                const aId = btn.dataset.alumno ? parseInt(btn.dataset.alumno, 10) : null;
+                cargarFamilia(pId, aId, null);
+                resultadosBusqueda.classList.add('hidden');
+            });
+        });
+
+        resultadosBusqueda.classList.remove('hidden');
+    }
+
+    function cargarFamilia(padreId, alumnoId, pensionId) {
+        const fam = FAMILIAS.find(f => f.id === padreId);
+        if (!fam) return;
+        familiaActual = fam;
+
+        inputBuscador.value = `${fam.nombre_completo} (DNI: ${fam.dni})`;
+        btnLimpiar.classList.remove('hidden');
+
+        // Mostrar datos del padre
+        padreNombre.textContent = fam.nombre_completo;
+        padreDni.textContent = fam.dni;
+        padreTelefono.textContent = fam.telefono;
+        fichaPadre.classList.remove('hidden');
+
+        // Llenar select de hijos
+        selectHijo.innerHTML = '';
+        fam.hijos.forEach(h => {
+            const opt = document.createElement('option');
+            opt.value = h.id;
+            opt.textContent = `${h.nombre_completo} (${h.grado})`;
+            selectHijo.appendChild(opt);
+        });
+        selectHijo.disabled = fam.hijos.length === 0;
+
+        const hijoInicial = (alumnoId && fam.hijos.find(h => h.id === alumnoId))
+            || fam.hijos.find(h => h.pendientes_count > 0)
+            || fam.hijos[0];
+
+        if (hijoInicial) {
+            selectHijo.value = hijoInicial.id;
+            cargarPensionesHijo(hijoInicial.id, pensionId);
+        }
+    }
+
+    function cargarPensionesHijo(alumnoId, pensionIdPreferida) {
+        if (!familiaActual) return;
+        const hijo = familiaActual.hijos.find(h => String(h.id) === String(alumnoId));
+        selectPension.innerHTML = '';
+        inputMonto.value = '';
+        btnSubmit.disabled = true;
+
+        if (!hijo) return;
+        linkHistorial.href = `/pagos/expedientes/?alumno=${hijo.id}`;
+
+        const pendientes = hijo.pensiones.filter(p => !p.pagado);
+        if (pendientes.length === 0) {
+            selectPension.innerHTML = '<option value="">¡Sin cuotas pendientes! (Al día)</option>';
+            selectPension.disabled = true;
+            return;
+        }
+
+        pendientes.forEach(p => {
+            const opt = document.createElement('option');
+            opt.value = p.id;
+            opt.dataset.monto = p.monto;
+            opt.textContent = `${p.mes} ${p.anio} — S/ ${p.monto} (vence ${p.vencimiento})`;
+            selectPension.appendChild(opt);
+        });
+
+        selectPension.disabled = false;
+        if (pensionIdPreferida && pendientes.some(p => p.id === pensionIdPreferida)) {
+            selectPension.value = pensionIdPreferida;
+        } else {
+            selectPension.selectedIndex = 0;
+        }
+        actualizarMonto();
+    }
+
+    function actualizarMonto() {
+        const opt = selectPension.options[selectPension.selectedIndex];
+        const monto = opt && opt.dataset ? opt.dataset.monto : '';
+        inputMonto.value = monto || '';
+        btnSubmit.disabled = !selectPension.value;
+    }
+
+    inputBuscador.addEventListener('focus', () => mostrarResultados(inputBuscador.value));
+    inputBuscador.addEventListener('input', e => mostrarResultados(e.target.value));
+
+    btnLimpiar.addEventListener('click', () => {
+        inputBuscador.value = '';
+        btnLimpiar.classList.add('hidden');
+        fichaPadre.classList.add('hidden');
+        selectHijo.innerHTML = '<option value="">— Busca primero arriba —</option>';
+        selectHijo.disabled = true;
+        selectPension.innerHTML = '<option value="">— Selecciona un alumno —</option>';
+        selectPension.disabled = true;
+        inputMonto.value = '';
+        btnSubmit.disabled = true;
+        inputBuscador.focus();
+    });
+
+    selectHijo.addEventListener('change', e => cargarPensionesHijo(e.target.value, null));
+    selectPension.addEventListener('change', actualizarMonto);
+
+    document.addEventListener('click', e => {
+        if (!document.getElementById('buscadorWrapper').contains(e.target)) {
+            resultadosBusqueda.classList.add('hidden');
+        }
+    });
+
+    // Si viene desde un enlace directo (?alumno=... o ?padre=...)
+    if (INITIAL_ALUMNO_ID) {
+        const fam = FAMILIAS.find(f => f.hijos.some(h => h.id === INITIAL_ALUMNO_ID));
+        if (fam) cargarFamilia(fam.id, INITIAL_ALUMNO_ID, INITIAL_PENSION_ID);
+    } else if (INITIAL_PADRE_ID) {
+        cargarFamilia(INITIAL_PADRE_ID, null, INITIAL_PENSION_ID);
+    }
+})();
+</script>
+{% endblock %}

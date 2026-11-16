@@ -187,7 +187,7 @@
                         <td class="px-6 py-3.5 whitespace-nowrap text-right text-sm font-medium">
                             <a href="{% url 'editar_alumno' alumno.id %}" class="text-colegio-600 hover:text-colegio-900">Editar</a>
                             <span class="text-gray-300 mx-2">|</span>
-                            <a href="{% url 'pensiones_alumno' alumno.id %}" class="text-blue-600 hover:text-blue-900 font-bold">Ver Pagos</a>
+                            <a href="{% url 'expedientes_pago' %}?alumno={{ alumno.id }}" class="text-blue-600 hover:text-blue-900 font-bold">Ver Pagos</a>
                         </td>
                     </tr>
                     {% endfor %}

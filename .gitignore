@@ -24,3 +24,6 @@ venv.bak/
 .idea/
 .vscode/
 *.swp
+
+# Node / Tailwind
+node_modules/

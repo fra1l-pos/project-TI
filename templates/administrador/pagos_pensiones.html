@@ -34,6 +34,7 @@
                 <th class="px-6 py-4 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">Método</th>
                 <th class="px-6 py-4 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">N° operación / recibo</th>
                 <th class="px-6 py-4 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">Comprobante</th>
+                <th class="px-6 py-4 text-right text-xs font-bold text-gray-500 uppercase tracking-wider">Acción</th>
             </tr>
         </thead>
         <tbody class="divide-y divide-gray-200">
@@ -63,10 +64,20 @@
                         <span class="text-gray-400">—</span>
                     {% endif %}
                 </td>
+                <td class="px-6 py-4 whitespace-nowrap text-right text-sm">
+                    {% if not pension.pagado %}
+                        <a href="{% url 'registrar_pago_admin' %}?alumno={{ alumno.id }}&pension={{ pension.id }}"
+                           class="inline-flex items-center px-3 py-1.5 bg-colegio-600 hover:bg-colegio-700 text-white text-xs font-bold rounded-lg transition-colors shadow-sm">
+                            Registrar pago
+                        </a>
+                    {% else %}
+                        <span class="text-xs text-gray-400">Pagado</span>
+                    {% endif %}
+                </td>
             </tr>
             {% empty %}
             <tr>
-                <td colspan="8" class="px-6 py-12 text-center">
+                <td colspan="9" class="px-6 py-12 text-center">
                     <svg class="mx-auto h-12 w-12 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"></path></svg>
                     <p class="mt-4 text-sm text-gray-500 font-medium">No se han generado pensiones para este alumno aún.</p>
                 </td>

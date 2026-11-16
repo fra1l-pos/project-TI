@@ -84,8 +84,9 @@
                         <span class="px-2 py-1 text-xs font-semibold rounded-full bg-red-100 text-red-800">{{ d.n_cuotas }}</span>
                     </td>
                     <td class="px-6 py-4 whitespace-nowrap text-sm text-right font-bold text-gray-900">S/ {{ d.total }}</td>
-                    <td class="px-6 py-4 whitespace-nowrap text-right text-sm">
-                        <a href="{% url 'pensiones_alumno' d.alumno.id %}" class="text-colegio-700 hover:text-colegio-900 font-semibold">Ver deudas &rarr;</a>
+                    <td class="px-6 py-4 whitespace-nowrap text-right text-sm space-x-2">
+                        <a href="{% url 'registrar_pago_admin' %}?alumno={{ d.alumno.id }}" class="inline-flex items-center px-3 py-1 bg-colegio-600 hover:bg-colegio-700 text-white text-xs font-bold rounded-lg transition-colors">Cobrar</a>
+                        <a href="{% url 'expedientes_pago' %}?alumno={{ d.alumno.id }}" class="text-colegio-700 hover:text-colegio-900 font-semibold">Ver expediente &rarr;</a>
                     </td>
                 </tr>
                 {% empty %}

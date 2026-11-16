@@ -69,3 +69,18 @@ class PagoForm(forms.ModelForm):
         if not comprobante:
             self.add_error('comprobante', 'Sube el comprobante o el recibo (foto o PDF).')
         return cleaned_data
+
+
+class AdminPagoForm(PagoForm):
+    """
+    Formulario para que el personal administrativo registre pagos en ventanilla/secretaría.
+    Exige el monto exacto y el N° de operación/recibo, mientras que el archivo de
+    comprobante es opcional (útil cuando el pago se realiza presencialmente en caja).
+    """
+    def clean(self):
+        cleaned_data = forms.ModelForm.clean(self)
+        numero = (cleaned_data.get('numero_operacion') or '').strip()
+        if not numero:
+            self.add_error('numero_operacion', 'Ingresa el N° de recibo o N° de operación.')
+        cleaned_data['numero_operacion'] = numero
+        return cleaned_data
