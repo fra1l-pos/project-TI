@@ -39,6 +39,8 @@ class Pago(models.Model):
         ('EFECTIVO', 'Efectivo'),
         ('YAPE_PLIN', 'Yape / Plin'),
         ('TRANSFERENCIA', 'Transferencia Bancaria'),
+        ('TARJETA', 'Tarjeta (Mercado Pago)'),
+        ('MERCADOPAGO', 'Mercado Pago'),
     ]
     pension = models.OneToOneField(PensionMensual, on_delete=models.CASCADE, related_name="pago", verbose_name="Pensión correspondiente")
     monto_pagado = models.DecimalField("Monto pagado", max_digits=10, decimal_places=2)

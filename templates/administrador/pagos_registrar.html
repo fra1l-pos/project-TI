@@ -7,9 +7,9 @@
 
     <!-- Encabezado simple -->
     <div class="mb-6">
-        <h1 class="text-2xl font-bold text-gray-900">Registrar Pago</h1>
+        <h1 class="text-2xl font-bold text-gray-900">Pagos de Estudiantes</h1>
         <p class="mt-1 text-sm text-gray-500">
-            Busca por padre (DNI o nombre) o directamente por el nombre del alumno.
+            Busca al padre o directamente al estudiante para cobrar en línea (Yape / Mercado Pago) o registrar un pago en caja.
         </p>
     </div>
 
@@ -26,11 +26,11 @@
         <!-- 1. BUSCADOR (Padre o Alumno) -->
         <div class="relative" id="buscadorWrapper">
             <label for="inputBuscador" class="block text-sm font-semibold text-gray-700 mb-1.5">
-                1. Buscar Padre o Alumno
+                1. Buscar Padre o Estudiante
             </label>
             <div class="relative">
                 <input type="text" id="inputBuscador" autocomplete="off"
-                       placeholder="Escribe DNI o nombre del padre, o nombre del hijo..."
+                       placeholder="Escribe DNI o nombre del padre, o nombre del estudiante..."
                        class="w-full pl-10 pr-20 py-2.5 border border-gray-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-colegio-500 focus:border-colegio-500">
                 <svg class="w-4 h-4 text-gray-400 absolute left-3.5 top-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-4.35-4.35M17 11A6 6 0 115 11a6 6 0 0112 0z"></path>
@@ -46,7 +46,7 @@
                  class="hidden absolute left-0 right-0 mt-1 bg-white rounded-xl shadow-lg border border-gray-200 z-30 max-h-64 overflow-y-auto divide-y divide-gray-100">
             </div>
 
-            <!-- Ficha compacta del Padre (aparece al seleccionar) -->
+            <!-- Ficha compacta del Padre -->
             <div id="fichaPadre" class="hidden mt-3 p-3.5 rounded-xl bg-gray-50 border border-gray-200 flex items-center justify-between gap-3">
                 <div class="text-sm">
                     <p class="font-bold text-gray-900">
@@ -59,39 +59,134 @@
                     </p>
                 </div>
                 <a id="linkHistorial" href="#" class="text-xs font-semibold text-colegio-700 hover:underline whitespace-nowrap">
-                    Ver historial &rarr;
+                    Ver expediente &rarr;
                 </a>
             </div>
         </div>
 
-        <!-- FORMULARIO DE PAGO -->
-        <form method="post" action="{% url 'registrar_pago_admin' %}" enctype="multipart/form-data" id="formPago" class="space-y-5 pt-2 border-t border-gray-100">
-            {% csrf_token %}
-
-            <!-- 2. SELECCIÓN DE HIJO Y CUOTA -->
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                    <label for="selectHijo" class="block text-sm font-semibold text-gray-700 mb-1.5">
-                        2. Hijo / Alumno
-                    </label>
-                    <select id="selectHijo" disabled
-                            class="w-full px-3 py-2.5 border border-gray-300 rounded-xl text-sm bg-white disabled:bg-gray-50 disabled:text-gray-400 focus:outline-none focus:ring-2 focus:ring-colegio-500">
-                        <option value="">— Busca primero arriba —</option>
-                    </select>
-                </div>
-
-                <div>
-                    <label for="selectPension" class="block text-sm font-semibold text-gray-700 mb-1.5">
-                        3. Mes pendiente
-                    </label>
-                    <select name="pension_id" id="selectPension" required disabled
-                            class="w-full px-3 py-2.5 border border-gray-300 rounded-xl text-sm bg-white disabled:bg-gray-50 disabled:text-gray-400 focus:outline-none focus:ring-2 focus:ring-colegio-500">
-                        <option value="">— Selecciona un alumno —</option>
-                    </select>
-                </div>
+        <!-- 2. SELECCIÓN DE HIJO Y CUOTA (Compartido para ambos modos de cobro) -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-gray-100">
+            <div>
+                <label for="selectHijo" class="block text-sm font-semibold text-gray-700 mb-1.5">
+                    2. Estudiante
+                </label>
+                <select id="selectHijo" disabled
+                        class="w-full px-3 py-2.5 border border-gray-300 rounded-xl text-sm bg-white disabled:bg-gray-50 disabled:text-gray-400 focus:outline-none focus:ring-2 focus:ring-colegio-500">
+                    <option value="">— Busca primero arriba —</option>
+                </select>
             </div>
 
-            <!-- 3. DATOS DEL PAGO -->
+            <div>
+                <label for="selectPension" class="block text-sm font-semibold text-gray-700 mb-1.5">
+                    3. Mes pendiente
+                </label>
+                <select id="selectPension" disabled
+                        class="w-full px-3 py-2.5 border border-gray-300 rounded-xl text-sm bg-white disabled:bg-gray-50 disabled:text-gray-400 focus:outline-none focus:ring-2 focus:ring-colegio-500">
+                    <option value="">— Selecciona un alumno —</option>
+                </select>
+            </div>
+        </div>
+
+        <!-- SELECTOR DE MODO DE COBRO -->
+        <div class="grid grid-cols-2 gap-2 p-1.5 bg-gray-100 rounded-xl">
+            <button type="button" id="tabOnlineAdmin"
+                    class="py-2 px-3 rounded-lg text-xs sm:text-sm font-bold transition-all bg-white text-colegio-800 shadow-sm">
+                Pagar en línea (Yape / MP)
+            </button>
+            <button type="button" id="tabCajaAdmin"
+                    class="py-2 px-3 rounded-lg text-xs sm:text-sm font-semibold transition-all text-gray-600 hover:text-gray-900">
+                Registrar en caja (Manual)
+            </button>
+        </div>
+
+        <!-- ═══════════════════════════════════════════════════════════════════
+             PANEL A: COBRO EN LÍNEA (YAPE + MERCADO PAGO CHECKOUT PRO)
+        ═══════════════════════════════════════════════════════════════════ -->
+        <div id="panelOnlineAdmin" class="space-y-5">
+            {% if not mp_configurado %}
+            <div class="p-4 bg-amber-50 border border-amber-200 rounded-xl text-xs text-amber-800">
+                Configura <code class="font-mono bg-amber-100 px-1 rounded">MERCADOPAGO_PUBLIC_KEY</code> y
+                <code class="font-mono bg-amber-100 px-1 rounded">MERCADOPAGO_ACCESS_TOKEN</code> en <code class="font-mono bg-amber-100 px-1 rounded">.env</code> para habilitar el cobro en línea.
+            </div>
+            {% endif %}
+
+            <!-- Yape al instante -->
+            <div class="p-4 sm:p-5 rounded-xl border border-gray-200 bg-gray-50/50 space-y-4">
+                <div class="flex items-center justify-between flex-wrap gap-2">
+                    <div class="flex items-center space-x-2.5">
+                        <span class="px-2.5 py-1 rounded-lg bg-purple-700 text-white text-xs font-extrabold">Yape</span>
+                        <h3 class="text-sm font-bold text-gray-900">Cobrar con Yape al instante</h3>
+                    </div>
+                    <span id="montoBadgeOnline" class="text-sm font-bold text-colegio-700">S/ 0.00</span>
+                </div>
+
+                <div id="yapeAdminAlerta" class="hidden p-3 rounded-xl text-xs font-medium"></div>
+
+                <form id="formYapeAdmin" class="space-y-3.5">
+                    {% csrf_token %}
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                        <div>
+                            <label for="yapeAdminPhone" class="block text-xs font-semibold text-gray-700 mb-1">Celular Yape</label>
+                            <input id="yapeAdminPhone" type="tel" inputmode="numeric" maxlength="9" required
+                                   placeholder="Ej: 987654321"
+                                   class="w-full px-3 py-2 border border-gray-300 rounded-xl text-sm bg-white focus:outline-none focus:ring-2 focus:ring-purple-600"
+                                   {% if not mp_configurado %}disabled{% endif %}>
+                        </div>
+                        <div>
+                            <label for="yapeAdminOtp" class="block text-xs font-semibold text-gray-700 mb-1">Código de aprobación (6 dígitos)</label>
+                            <input id="yapeAdminOtp" type="text" inputmode="numeric" maxlength="6" required
+                                   placeholder="Ej: 123456"
+                                   class="w-full px-3 py-2 border border-gray-300 rounded-xl text-sm font-mono tracking-widest bg-white focus:outline-none focus:ring-2 focus:ring-purple-600"
+                                   {% if not mp_configurado %}disabled{% endif %}>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label for="yapeAdminEmail" class="block text-xs font-semibold text-gray-700 mb-1">Correo del apoderado</label>
+                        <input id="yapeAdminEmail" type="email" required
+                               placeholder="correo@ejemplo.com"
+                               class="w-full px-3 py-2 border border-gray-300 rounded-xl text-sm bg-white focus:outline-none focus:ring-2 focus:ring-purple-600"
+                               {% if not mp_configurado %}disabled{% endif %}>
+                    </div>
+
+                    {% if debug %}
+                    <div class="p-2.5 rounded-lg bg-purple-50 border border-purple-200 text-xs text-purple-900">
+                        <strong>Prueba Sandbox:</strong>
+                        <button type="button" onclick="llenarPruebaYapeAdmin('111111111','123456')" class="underline font-mono font-bold mx-1">111111111</button>(Aprobado) ·
+                        <button type="button" onclick="llenarPruebaYapeAdmin('111111113','123456')" class="underline font-mono font-bold mx-1">111111113</button>(Sin fondos) · Código <span class="font-mono font-bold">123456</span>
+                    </div>
+                    {% endif %}
+
+                    <button type="submit" id="btnYapeAdmin" disabled
+                            class="w-full py-2.5 px-4 bg-purple-700 hover:bg-purple-800 disabled:opacity-50 disabled:cursor-not-allowed text-white font-bold rounded-xl shadow-sm transition-colors text-sm">
+                        Cobrar con Yape
+                    </button>
+                </form>
+            </div>
+
+            <!-- Tarjeta / Checkout Pro -->
+            <div class="p-4 rounded-xl border border-gray-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                <div>
+                    <h3 class="text-sm font-bold text-gray-900">Tarjeta u otros medios (Mercado Pago)</h3>
+                    <p class="text-xs text-gray-500 mt-0.5">Abre Checkout Pro con el monto exacto bloqueado para la cuota elegida.</p>
+                </div>
+                <form method="post" action="#" id="formCheckoutAdmin" class="flex-shrink-0">
+                    {% csrf_token %}
+                    <button type="submit" id="btnCheckoutAdmin" disabled
+                            class="w-full sm:w-auto px-4 py-2.5 bg-blue-600 hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed text-white font-bold rounded-xl shadow-sm transition-colors text-xs sm:text-sm whitespace-nowrap">
+                        Ir a Mercado Pago &rarr;
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <!-- ═══════════════════════════════════════════════════════════════════
+             PANEL B: REGISTRO EN CAJA (EFECTIVO / TRANSFERENCIA / VOUCHER)
+        ═══════════════════════════════════════════════════════════════════ -->
+        <form method="post" action="{% url 'registrar_pago_admin' %}" enctype="multipart/form-data" id="formPago" class="hidden space-y-4">
+            {% csrf_token %}
+            <input type="hidden" name="pension_id" id="hiddenPensionId" value="{{ initial_pension_id|default:'' }}">
+
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                     <label for="selectMetodo" class="block text-sm font-semibold text-gray-700 mb-1.5">
@@ -137,7 +232,7 @@
 
             <button type="submit" id="btnSubmit" disabled
                     class="w-full py-2.5 px-4 bg-colegio-600 hover:bg-colegio-700 disabled:opacity-50 disabled:cursor-not-allowed text-white font-semibold rounded-xl shadow-sm transition-colors text-sm">
-                Registrar Pago
+                Registrar Pago en Caja
             </button>
         </form>
 
@@ -148,12 +243,17 @@
 {% endblock %}
 
 {% block extra_js %}
+{% if mp_configurado %}
+<script src="https://sdk.mercadopago.com/js/v2"></script>
+{% endif %}
 <script>
 (function () {
     const FAMILIAS = JSON.parse(document.getElementById('familias-data').textContent || '[]');
     const INITIAL_PADRE_ID = {{ initial_padre_id|default:"null" }};
     const INITIAL_ALUMNO_ID = {{ initial_alumno_id|default:"null" }};
     const INITIAL_PENSION_ID = {{ initial_pension_id|default:"null" }};
+    const MP_PUBLIC_KEY = "{{ mp_public_key|escapejs }}";
+    const MP_CONFIGURADO = {{ mp_configurado|yesno:"true,false" }};
 
     const inputBuscador = document.getElementById('inputBuscador');
     const btnLimpiar = document.getElementById('btnLimpiar');
@@ -166,8 +266,22 @@
 
     const selectHijo = document.getElementById('selectHijo');
     const selectPension = document.getElementById('selectPension');
+    const hiddenPensionId = document.getElementById('hiddenPensionId');
     const inputMonto = document.getElementById('inputMonto');
+    const montoBadgeOnline = document.getElementById('montoBadgeOnline');
     const btnSubmit = document.getElementById('btnSubmit');
+
+    const tabOnlineAdmin = document.getElementById('tabOnlineAdmin');
+    const tabCajaAdmin = document.getElementById('tabCajaAdmin');
+    const panelOnlineAdmin = document.getElementById('panelOnlineAdmin');
+    const formPago = document.getElementById('formPago');
+
+    const formYapeAdmin = document.getElementById('formYapeAdmin');
+    const yapeAdminAlerta = document.getElementById('yapeAdminAlerta');
+    const yapeAdminEmail = document.getElementById('yapeAdminEmail');
+    const btnYapeAdmin = document.getElementById('btnYapeAdmin');
+    const formCheckoutAdmin = document.getElementById('formCheckoutAdmin');
+    const btnCheckoutAdmin = document.getElementById('btnCheckoutAdmin');
 
     let familiaActual = null;
 
@@ -176,6 +290,31 @@
         d.textContent = str || '';
         return d.innerHTML;
     }
+
+    function activarTab(modo) {
+        const esOnline = modo === 'online';
+        panelOnlineAdmin.classList.toggle('hidden', !esOnline);
+        formPago.classList.toggle('hidden', esOnline);
+
+        tabOnlineAdmin.className = esOnline
+            ? 'py-2 px-3 rounded-lg text-xs sm:text-sm font-bold transition-all bg-white text-colegio-800 shadow-sm'
+            : 'py-2 px-3 rounded-lg text-xs sm:text-sm font-semibold transition-all text-gray-600 hover:text-gray-900';
+
+        tabCajaAdmin.className = !esOnline
+            ? 'py-2 px-3 rounded-lg text-xs sm:text-sm font-bold transition-all bg-white text-colegio-800 shadow-sm'
+            : 'py-2 px-3 rounded-lg text-xs sm:text-sm font-semibold transition-all text-gray-600 hover:text-gray-900';
+    }
+
+    tabOnlineAdmin.addEventListener('click', () => activarTab('online'));
+    tabCajaAdmin.addEventListener('click', () => activarTab('caja'));
+    {% if form_errors %}
+    activarTab('caja');
+    {% endif %}
+
+    window.llenarPruebaYapeAdmin = function (phone, otp) {
+        document.getElementById('yapeAdminPhone').value = phone;
+        document.getElementById('yapeAdminOtp').value = otp;
+    };
 
     function mostrarResultados(termino) {
         const q = (termino || '').trim().toLowerCase();
@@ -245,13 +384,15 @@
         inputBuscador.value = `${fam.nombre_completo} (DNI: ${fam.dni})`;
         btnLimpiar.classList.remove('hidden');
 
-        // Mostrar datos del padre
         padreNombre.textContent = fam.nombre_completo;
         padreDni.textContent = fam.dni;
         padreTelefono.textContent = fam.telefono;
         fichaPadre.classList.remove('hidden');
 
-        // Llenar select de hijos
+        // Precargar correo para comprobante Yape/Mercado Pago
+        const emailValido = (fam.email && fam.email.includes('@')) ? fam.email : `${fam.dni}@colegio.edu.pe`;
+        yapeAdminEmail.value = emailValido;
+
         selectHijo.innerHTML = '';
         fam.hijos.forEach(h => {
             const opt = document.createElement('option');
@@ -275,8 +416,7 @@
         if (!familiaActual) return;
         const hijo = familiaActual.hijos.find(h => String(h.id) === String(alumnoId));
         selectPension.innerHTML = '';
-        inputMonto.value = '';
-        btnSubmit.disabled = true;
+        actualizarEstadoCobro();
 
         if (!hijo) return;
         linkHistorial.href = `/pagos/expedientes/?alumno=${hijo.id}`;
@@ -285,6 +425,7 @@
         if (pendientes.length === 0) {
             selectPension.innerHTML = '<option value="">¡Sin cuotas pendientes! (Al día)</option>';
             selectPension.disabled = true;
+            actualizarEstadoCobro();
             return;
         }
 
@@ -302,14 +443,104 @@
         } else {
             selectPension.selectedIndex = 0;
         }
-        actualizarMonto();
+        actualizarEstadoCobro();
     }
 
-    function actualizarMonto() {
+    function actualizarEstadoCobro() {
         const opt = selectPension.options[selectPension.selectedIndex];
-        const monto = opt && opt.dataset ? opt.dataset.monto : '';
-        inputMonto.value = monto || '';
-        btnSubmit.disabled = !selectPension.value;
+        const pensionId = selectPension.value || '';
+        const monto = (opt && opt.dataset && opt.dataset.monto) ? opt.dataset.monto : '';
+
+        hiddenPensionId.value = pensionId;
+        inputMonto.value = monto;
+        montoBadgeOnline.textContent = monto ? `S/ ${monto}` : 'S/ 0.00';
+
+        const hayCuota = Boolean(pensionId);
+        btnSubmit.disabled = !hayCuota;
+        btnYapeAdmin.disabled = !(hayCuota && MP_CONFIGURADO);
+        btnCheckoutAdmin.disabled = !(hayCuota && MP_CONFIGURADO);
+        btnYapeAdmin.textContent = monto ? `Cobrar S/ ${monto} con Yape` : 'Cobrar con Yape';
+
+        formCheckoutAdmin.action = hayCuota ? `/pagos/admin/mercadopago/checkout/${pensionId}/` : '#';
+    }
+
+    function mostrarAlertaYape(tipo, msg) {
+        yapeAdminAlerta.className = tipo === 'error'
+            ? 'p-3 rounded-xl text-xs font-medium bg-red-50 text-red-700 border border-red-200'
+            : 'p-3 rounded-xl text-xs font-medium bg-green-50 text-green-800 border border-green-200';
+        yapeAdminAlerta.textContent = msg;
+        yapeAdminAlerta.classList.remove('hidden');
+    }
+
+    if (formYapeAdmin && MP_CONFIGURADO) {
+        formYapeAdmin.addEventListener('submit', async function (e) {
+            e.preventDefault();
+            yapeAdminAlerta.classList.add('hidden');
+
+            const pensionId = selectPension.value;
+            if (!pensionId) {
+                mostrarAlertaYape('error', 'Selecciona primero un estudiante y una cuota pendiente.');
+                return;
+            }
+            if (typeof MercadoPago === 'undefined') {
+                mostrarAlertaYape('error', 'No se pudo cargar el SDK de Mercado Pago.');
+                return;
+            }
+
+            const phoneNumber = document.getElementById('yapeAdminPhone').value.replace(/\D/g, '');
+            const otp = document.getElementById('yapeAdminOtp').value.replace(/\D/g, '');
+            const email = yapeAdminEmail.value.trim();
+
+            if (phoneNumber.length !== 9) {
+                mostrarAlertaYape('error', 'Ingresa un número de celular válido de 9 dígitos.');
+                return;
+            }
+            if (otp.length !== 6) {
+                mostrarAlertaYape('error', 'El código de aprobación Yape debe tener 6 dígitos.');
+                return;
+            }
+
+            const textoOriginal = btnYapeAdmin.textContent;
+            btnYapeAdmin.disabled = true;
+            btnYapeAdmin.textContent = 'Procesando cobro Yape...';
+
+            try {
+                const mp = new MercadoPago(MP_PUBLIC_KEY, { locale: 'es-PE' });
+                const yape = mp.yape({ otp, phoneNumber });
+                const yapeToken = await yape.create();
+
+                if (!yapeToken || !yapeToken.id) {
+                    throw new Error('No se pudo generar el token de Yape.');
+                }
+
+                const csrfToken = formYapeAdmin.querySelector('[name=csrfmiddlewaretoken]').value;
+                const resp = await fetch(`/pagos/admin/mercadopago/yape/${pensionId}/`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRFToken': csrfToken,
+                    },
+                    body: JSON.stringify({
+                        token: yapeToken.id,
+                        phone: phoneNumber,
+                        email: email,
+                    }),
+                });
+                const data = await resp.json();
+
+                if (resp.ok && data.ok) {
+                    mostrarAlertaYape('success', '¡Cobro aprobado! Redirigiendo al expediente del alumno...');
+                    window.location.href = data.redirect_url;
+                    return;
+                }
+                mostrarAlertaYape('error', data.error || 'No se pudo completar el cobro con Yape.');
+            } catch (err) {
+                mostrarAlertaYape('error', (err && err.message) ? err.message : 'Error procesando Yape.');
+            } finally {
+                btnYapeAdmin.disabled = false;
+                btnYapeAdmin.textContent = textoOriginal;
+            }
+        });
     }
 
     inputBuscador.addEventListener('focus', () => mostrarResultados(inputBuscador.value));
@@ -323,13 +554,12 @@
         selectHijo.disabled = true;
         selectPension.innerHTML = '<option value="">— Selecciona un alumno —</option>';
         selectPension.disabled = true;
-        inputMonto.value = '';
-        btnSubmit.disabled = true;
+        actualizarEstadoCobro();
         inputBuscador.focus();
     });
 
     selectHijo.addEventListener('change', e => cargarPensionesHijo(e.target.value, null));
-    selectPension.addEventListener('change', actualizarMonto);
+    selectPension.addEventListener('change', actualizarEstadoCobro);
 
     document.addEventListener('click', e => {
         if (!document.getElementById('buscadorWrapper').contains(e.target)) {
@@ -337,7 +567,6 @@
         }
     });
 
-    // Si viene desde un enlace directo (?alumno=... o ?padre=...)
     if (INITIAL_ALUMNO_ID) {
         const fam = FAMILIAS.find(f => f.hijos.some(h => h.id === INITIAL_ALUMNO_ID));
         if (fam) cargarFamilia(fam.id, INITIAL_ALUMNO_ID, INITIAL_PENSION_ID);

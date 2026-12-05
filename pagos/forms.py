@@ -43,6 +43,11 @@ class PagoForm(forms.ModelForm):
     def __init__(self, *args, **kwargs):
         self.pension = kwargs.pop('pension', None)
         super().__init__(*args, **kwargs)
+        self.fields['metodo_pago'].choices = [
+            ('EFECTIVO', 'Efectivo'),
+            ('YAPE_PLIN', 'Yape / Plin'),
+            ('TRANSFERENCIA', 'Transferencia Bancaria'),
+        ]
         if self.pension:
             self.fields['monto_pagado'].initial = self.pension.monto_deuda
             self.fields['monto_pagado'].help_text = f'Deuda registrada: S/ {self.pension.monto_deuda}'

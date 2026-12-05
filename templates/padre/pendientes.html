@@ -1,11 +1,11 @@
 {% extends 'layout/base.html' %}
 
-{% block title %}Registrar Pago{% endblock %}
+{% block title %}Pagar{% endblock %}
 
 {% block content %}
 <div class="mb-8">
-    <h1 class="text-3xl font-bold text-gray-900">Registrar Pago</h1>
-    <p class="mt-2 text-sm text-gray-600">Selecciona el hijo, el año escolar y el mes pendiente que deseas pagar.</p>
+    <h1 class="text-3xl font-bold text-gray-900">Pagar Pensión</h1>
+    <p class="mt-2 text-sm text-gray-600">Selecciona el hijo, el año escolar y el mes pendiente para pagar en línea (o registrar un pago como alternativa).</p>
 </div>
 
 {% if tiene_pendientes %}
@@ -51,7 +51,7 @@
 
     <button type="submit" id="btn_continuar" disabled
         class="w-full flex justify-center py-2.5 px-4 border border-transparent rounded-md shadow-sm text-sm font-semibold text-white bg-colegio-600 hover:bg-colegio-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors">
-        Continuar al pago
+        Continuar a pagar
     </button>
 </form>
 
@@ -113,8 +113,8 @@ anioSel.addEventListener('change', llenarMeses);
 mesSel.addEventListener('change', haySeleccion);
 
 // Inicializar con el primer hijo y su año más reciente
-if (hijoSel.options.length > 1) {
-    hijoSel.selectedIndex = 1;
+if (hijoSel.options.length > 0) {
+    hijoSel.selectedIndex = 0;
     llenarAnios();
 }
 </script>
