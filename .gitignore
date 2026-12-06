@@ -1,3 +1,10 @@
+# Secretos
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
 # Python
 __pycache__/
 *.py[cod]
@@ -25,5 +32,19 @@ venv.bak/
 .vscode/
 *.swp
 
-# Node / Tailwind
+# Node / Tailwind / n8n
 node_modules/
+.n8n/
+~/.n8n/
+
+# Respaldos y temporales
+backups/
+*.tar.gz
+*.zip
+tmp/
+
+# Bitácoras internas de agentes de IA (no subir a Git)
+progress/
+AGENTS.md
+imagen_prueba/
+workflows/_archive_old/

@@ -19,6 +19,14 @@ class Alumno(models.Model):
         default=3
     )
     activo = models.BooleanField("Activo", default=True)
+    fecha_baja = models.DateField(
+        "Fecha de baja", null=True, blank=True,
+        help_text="Fecha en que el alumno se retiró o egresó"
+    )
+    motivo_baja = models.CharField(
+        "Motivo de baja", max_length=150, blank=True,
+        help_text="Ej. traslado de colegio, retiro voluntario, egreso, fallecimiento"
+    )
 
     class Meta:
         verbose_name = "Alumno"

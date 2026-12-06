@@ -28,6 +28,7 @@ from pagos.mercadopago_service import (
 )
 from pagos.recibo_pdf import generar_recibo_pdf_bytes
 from notificaciones.models import Notificacion
+from notificaciones.services import emitir_evento, evento_pago_registrado
 from pagos.views import is_admin
 
 
@@ -186,6 +187,7 @@ def registrar_pago_admin(request):
                         pago.save()
                         pension.pagado = True
                         pension.save(update_fields=['pagado'])
+                        transaction.on_commit(lambda: evento_pago_registrado(pago, "ADMIN"))
 
                         nro_op = f", N° {pago.numero_operacion}" if pago.numero_operacion else ""
                         Notificacion.objects.create(
@@ -271,6 +273,7 @@ def _registrar_pago_pasarela_admin(pension, monto, metodo_pago, numero_operacion
                 f'({pago.get_metodo_pago_display()} · Operación {numero_operacion}).'
             ),
         )
+        transaction.on_commit(lambda: evento_pago_registrado(pago, "ADMIN"))
         return pago
 
 
@@ -710,6 +713,58 @@ def enviar_notificacion(request):
                     return JsonResponse({'success': False, 'error': 'No se envió ninguna notificación.'})
                 return JsonResponse({'success': True, 'mensaje': f'Se enviaron {creadas} notificación(es).'})
 
+            # Modo personalizado: una notificación distinta por apoderado (usado desde la
+            # página de Deudores para recordarle a cada familia su monto exacto de deuda).
+            personalizados = data.get('personalizados')
+            if personalizados:
+                if not titulo:
+                    return JsonResponse({'success': False, 'error': 'El título es obligatorio.'})
+                anio_obj = AnioAcademico.objects.order_by('-anio').first()
+                anio = anio_obj.anio if anio_obj else timezone.now().year
+                creadas = 0
+                for item in personalizados:
+                    mensaje_item = (item.get('mensaje') or '').strip()
+                    padre = Usuario.objects.filter(id=item.get('padre_id'), es_padre=True).first()
+                    if padre and mensaje_item:
+                        Notificacion.objects.create(padre=padre, titulo=titulo, mensaje=mensaje_item)
+                        try:
+                            pendientes = PensionMensual.objects.filter(
+                                alumno__padre=padre, pagado=False
+                            )
+                            if anio_obj:
+                                pendientes = pendientes.filter(anio_academico=anio_obj)
+                            n_cuotas = pendientes.count()
+                            monto_total = pendientes.aggregate(total=Sum('monto_deuda'))['total'] or 0
+                            alumno = Alumno.objects.filter(padre=padre).first()
+                        except Exception:
+                            n_cuotas = 0
+                            monto_total = 0
+                            alumno = None
+                        transaction.on_commit(lambda p=padre, a=alumno, n=n_cuotas, m=monto_total,
+                                              y=anio, msg=mensaje_item: emitir_evento(
+                            "recordatorio.moroso",
+                            {
+                                "padre": {"id": p.id,
+                                          "nombre": f"{p.first_name} {p.last_name}".strip(),
+                                          "telefono": p.telefono or "",
+                                          "telegram_chat_id": p.telegram_chat_id or ""},
+                                "alumno": {
+                                    "id": a.id if a else 0,
+                                    "nombre": f"{a.nombres} {a.apellidos}".strip() if a else "",
+                                    "grado": a.grado if a else "",
+                                },
+                                "cuotas_pendientes": n,
+                                "monto_total": f"{m:.2f}",
+                                "anio": y,
+                                "mensaje": msg,
+                            },
+                            idempotency_key=f"recordatorio:{y}:padre:{p.id}:{n}",
+                        ))
+                        creadas += 1
+                if creadas == 0:
+                    return JsonResponse({'success': False, 'error': 'No se envió ninguna notificación.'})
+                return JsonResponse({'success': True, 'mensaje': f'Se enviaron {creadas} notificación(es).'})
+
             if not titulo or not mensaje:
                 return JsonResponse({'success': False, 'error': 'Título y mensaje son obligatorios.'})
             
@@ -722,7 +777,7 @@ def enviar_notificacion(request):
             if not padres.exists():
                 return JsonResponse({'success': False, 'error': 'No hay destinatarios válidos.'})
             
-            # Crear notificaciones
+            # Crear notificaciones y disparar recordatorio hacia n8n (fail-safe)
             notificaciones_creadas = 0
             for padre in padres:
                 Notificacion.objects.create(
@@ -731,7 +786,8 @@ def enviar_notificacion(request):
                     mensaje=mensaje
                 )
                 notificaciones_creadas += 1
-            
+                _disparar_recordatorio_n8n(padre, mensaje, titulo)
+
             return JsonResponse({
                 'success': True,
                 'mensaje': f'Se enviaron {notificaciones_creadas} notificación(es).'
@@ -747,3 +803,45 @@ def enviar_notificacion(request):
         return JsonResponse({'padres': list(padres)})
     
     return JsonResponse({'success': False, 'error': 'Método no permitido.'})
+
+
+def _disparar_recordatorio_n8n(padre, mensaje, titulo):
+    """Dispara evento `recordatorio.moroso` hacia n8n por un padre (fail-safe).
+
+    Cualquier error de consulta o de red se captura: la app nunca se rompe
+    si n8n está apagado o `N8N_ENABLED` es False.
+    """
+    try:
+        anio_obj = AnioAcademico.objects.order_by('-anio').first()
+        anio = anio_obj.anio if anio_obj else timezone.now().year
+        pendientes = PensionMensual.objects.filter(alumno__padre=padre, pagado=False)
+        if anio_obj:
+            pendientes = pendientes.filter(anio_academico=anio_obj)
+        n_cuotas = pendientes.count()
+        monto_total = pendientes.aggregate(total=Sum('monto_deuda'))['total'] or 0
+        alumno = Alumno.objects.filter(padre=padre).first()
+    except Exception:
+        anio = timezone.now().year
+        n_cuotas = 0
+        monto_total = 0
+        alumno = None
+    transaction.on_commit(lambda p=padre, a=alumno, n=n_cuotas, m=monto_total,
+                          y=anio, msg=mensaje, t=titulo: emitir_evento(
+        "recordatorio.moroso",
+        {
+            "padre": {"id": p.id,
+                      "nombre": f"{p.first_name} {p.last_name}".strip(),
+                      "telefono": p.telefono or "",
+                      "telegram_chat_id": p.telegram_chat_id or ""},
+            "alumno": {
+                "id": a.id if a else 0,
+                "nombre": f"{a.nombres} {a.apellidos}".strip() if a else "",
+                "grado": a.grado if a else "",
+            },
+            "cuotas_pendientes": n,
+            "monto_total": f"{m:.2f}",
+            "anio": y,
+            "mensaje": msg,
+        },
+        idempotency_key=f"recordatorio:{y}:padre:{p.id}:{n}:{t[:30]}",
+    ))

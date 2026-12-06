@@ -1,0 +1,133 @@
+{
+  "name": "ITI - Recordatorio diario",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 8
+            }
+          ]
+        }
+      },
+      "id": "5a2da7e3-0be9-4f17-9c76-19a36970588b",
+      "name": "Cada día 08:00",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "url": "http://127.0.0.1:8001/pagos/integraciones/n8n/deudores/",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-ITI-Token",
+              "value": "={{ $env.ITI_API_TOKEN }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "e38d4871-183b-45e4-9a45-7a6e510179c6",
+      "name": "Consultar deudores",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        256,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "deudores",
+        "options": {}
+      },
+      "id": "4807fde1-ba0a-4180-9426-50dd08948d73",
+      "name": "Separar deudores",
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1.1,
+      "position": [
+        528,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $json.padre_telegram_chat_id || \"7422180563\" }}",
+        "text": "=🔔 Recordatorio de pago\n{{ $json.padre }}, tienes {{ $json.n_cuotas }} cuota(s) pendiente(s)\nde {{ $json.alumno }} por S/ {{ $json.total }}.\nAño: {{ $now.year }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "dafecec3-52b2-4411-ac65-bfbcfa6510ca",
+      "name": "Telegram recordatorio",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        784,
+        0
+      ],
+      "webhookId": "adf336ec-6cdc-42ef-a271-6113f472a0ce",
+      "credentials": {
+        "telegramApi": {
+          "id": "Nswh6Tr7i36l2bwU",
+          "name": "Telegram account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Cada día 08:00": {
+      "main": [
+        [
+          {
+            "node": "Consultar deudores",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Consultar deudores": {
+      "main": [
+        [
+          {
+            "node": "Separar deudores",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Separar deudores": {
+      "main": [
+        [
+          {
+            "node": "Telegram recordatorio",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "12e193c8-d1ca-47a5-8fcc-e2cdcf3afa0b",
+  "meta": {
+    "instanceId": "98959893413c0b61549dcac6bac2e5fd95debb9aeb505aacad8d008bd7e92047"
+  },
+  "nodeGroups": [],
+  "id": "17J1XR2op6Y9rLNo",
+  "tags": []
+}

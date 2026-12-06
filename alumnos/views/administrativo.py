@@ -2,6 +2,7 @@
 import json
 import re
 import datetime
+import uuid
 
 from django.contrib.auth.decorators import login_required, user_passes_test
 from django.contrib import messages
@@ -13,7 +14,7 @@ from usuarios.models import Usuario
 from alumnos.models import Alumno
 from pagos.models import AnioAcademico, PensionMensual
 from pagos.views import is_admin
-from alumnos.forms import GRADOS_CHOICES, SECCIONES_CHOICES, MESES_CHOICES
+from alumnos.forms import GRADOS_CHOICES, SECCIONES_CHOICES, MESES_CHOICES, AlumnoEditForm, ApoderadoEditForm
 
 try:
     import openpyxl
@@ -304,32 +305,37 @@ def editar_alumno(request, id):
     grado_actual = partes_grado[0] if len(partes_grado) > 1 else alumno.grado
     seccion_actual = partes_grado[1] if len(partes_grado) > 1 and len(partes_grado[1]) == 1 else ''
     
-    errores = {}
     if request.method == 'POST':
-        nombres = request.POST.get('nombres', '').strip()
-        apellidos = request.POST.get('apellidos', '').strip()
-        grado_niv = request.POST.get('grado_nivel', '').strip()
-        seccion = request.POST.get('seccion', '').strip()
-        mes_raw = request.POST.get('mes_ingreso', '3').strip()
-        activo = request.POST.get('activo') == 'on'
-        
-        if not nombres: errores['nombres'] = 'Campo requerido.'
-        if not apellidos: errores['apellidos'] = 'Campo requerido.'
-        if not grado_niv: errores['grado_nivel'] = 'Selecciona el grado.'
-        if not seccion: errores['seccion'] = 'Selecciona la sección.'
-        
-        if not errores:
-            alumno.nombres = nombres
-            alumno.apellidos = apellidos
-            alumno.grado = f"{grado_niv} {seccion}".strip()
-            alumno.mes_ingreso = int(mes_raw) if mes_raw.isdigit() else 3
-            alumno.activo = activo
+        form = AlumnoEditForm(request.POST)
+        if form.is_valid():
+            alumno.nombres = form.cleaned_data['nombres']
+            alumno.apellidos = form.cleaned_data['apellidos']
+            alumno.grado = f"{form.cleaned_data['grado_nivel']} {form.cleaned_data['seccion']}".strip()
+            alumno.mes_ingreso = int(form.cleaned_data['mes_ingreso'])
+            alumno.activo = form.cleaned_data['activo']
+            
+            # Campos de baja lógica
+            if not alumno.activo:
+                alumno.fecha_baja = form.cleaned_data.get('fecha_baja') or None
+                alumno.motivo_baja = form.cleaned_data.get('motivo_baja') or ''
+            else:
+                alumno.fecha_baja = None
+                alumno.motivo_baja = ''
+            
             alumno.save()
             messages.success(request, f'Datos de {alumno} actualizados correctamente.')
             return redirect('lista_alumnos')
-        
-        grado_actual = grado_niv
-        seccion_actual = seccion
+    else:
+        form = AlumnoEditForm(initial={
+            'nombres': alumno.nombres,
+            'apellidos': alumno.apellidos,
+            'grado_nivel': grado_actual,
+            'seccion': seccion_actual,
+            'mes_ingreso': alumno.mes_ingreso,
+            'activo': alumno.activo,
+            'fecha_baja': alumno.fecha_baja,
+            'motivo_baja': alumno.motivo_baja,
+        })
     
     return render(request, 'administrador/alumnos_editar.html', {
         'alumno': alumno,
@@ -338,7 +344,7 @@ def editar_alumno(request, id):
         'grados': GRADOS_CHOICES[1:],
         'secciones': SECCIONES_CHOICES[1:],
         'meses': MESES_CHOICES,
-        'errores': errores,
+        'form': form,
     })
 
 
@@ -642,3 +648,147 @@ def buscar_apoderado_por_dni(request):
         })
     except Usuario.DoesNotExist:
         return JsonResponse({'encontrado': False})
+
+
+# ── Gestión de Apoderados ──────────────────────────────────────────────────
+
+@login_required
+@user_passes_test(is_admin)
+def lista_apoderados(request):
+    """Lista todos los apoderados (usuarios con es_padre=True) con sus datos,
+    cantidad de hijos, estado de cuenta y canal de notificación.
+
+    Soporta filtros:
+    - ?q= : búsqueda por DNI, nombres, apellidos, teléfono o nombre de hijo
+    - ?estado= : todos | activos | inactivos | con_hijos | sin_hijos
+    - ?page= : paginación (15 por página), conserva ?q= y ?estado=
+    """
+    from django.core.paginator import Paginator
+
+    padres_qs = Usuario.objects.filter(es_padre=True).order_by('last_name', 'first_name', 'username')
+
+    q = request.GET.get('q', '').strip()
+    estado = request.GET.get('estado', 'todos')
+
+    if q:
+        padres_qs = padres_qs.filter(
+            Q(username__icontains=q)
+            | Q(first_name__icontains=q)
+            | Q(last_name__icontains=q)
+            | Q(telefono__icontains=q)
+            | Q(alumnos__nombres__icontains=q)
+            | Q(alumnos__apellidos__icontains=q)
+        ).distinct()
+
+    if estado == 'activos':
+        padres_qs = padres_qs.filter(is_active=True)
+    elif estado == 'inactivos':
+        padres_qs = padres_qs.filter(is_active=False)
+    elif estado == 'con_hijos':
+        padres_qs = padres_qs.filter(alumnos__isnull=False).distinct()
+    elif estado == 'sin_hijos':
+        padres_qs = padres_qs.filter(alumnos__isnull=True)
+
+    # KPIs sobre el queryset filtrado (antes de paginar)
+    total_apoderados = padres_qs.count()
+    cuentas_activas = padres_qs.filter(is_active=True).count()
+    con_whatsapp = padres_qs.filter(telefono__isnull=False).exclude(telefono='').count()
+    telegram_vinculado = padres_qs.filter(telegram_chat_id__isnull=False).exclude(telegram_chat_id='').count()
+
+    # Paginación: 10 apoderados por página, conserva ?q= y ?estado=
+    paginator = Paginator(padres_qs, 10)
+    page_number = request.GET.get('page')
+    page_obj = paginator.get_page(page_number)
+
+    # Rango de páginas para la paginación visual (primera, actual ± 2, última)
+    pag_range = []
+    total_pages = paginator.num_pages
+    current = page_obj.number
+    if total_pages <= 7:
+        pag_range = list(range(1, total_pages + 1))
+    else:
+        pag_range = [1]
+        if current > 4:
+            pag_range.append('dots')
+        for n in range(max(2, current - 2), min(total_pages - 1, current + 2) + 1):
+            if n not in pag_range:
+                pag_range.append(n)
+        if current < total_pages - 3:
+            pag_range.append('dots')
+        pag_range.append(total_pages)
+
+    apoderados_data = []
+    for padre in page_obj.object_list:
+        hijos_qs = padre.alumnos.all().order_by('apellidos', 'nombres')
+        hijos_activos = hijos_qs.filter(activo=True).count()
+        hijos_inactivos = hijos_qs.filter(activo=False).count()
+        telegram_vinculado_padre = bool(padre.telegram_chat_id)
+        
+        apoderados_data.append({
+            'id': padre.id,
+            'dni': padre.username,
+            'nombres': padre.first_name or '',
+            'apellidos': padre.last_name or '',
+            'nombre_completo': f"{padre.first_name} {padre.last_name}".strip() or padre.username,
+            'telefono': padre.telefono or 'Sin teléfono',
+            'email': padre.email or 'Sin correo',
+            'hijos_activos': hijos_activos,
+            'hijos_inactivos': hijos_inactivos,
+            'total_hijos': hijos_activos + hijos_inactivos,
+            'activo': padre.is_active,
+            'telegram_vinculado': telegram_vinculado_padre,
+            'canal': 'Telegram vinculado' if telegram_vinculado_padre else 'WhatsApp solo',
+            'hijos': [
+                {
+                    'id': h.id,
+                    'nombres': h.nombres,
+                    'apellidos': h.apellidos,
+                    'grado': h.grado,
+                    'activo': h.activo,
+                }
+                for h in hijos_qs
+            ],
+        })
+    
+    return render(request, 'administrador/apoderados_lista.html', {
+        'apoderados': apoderados_data,
+        'page_obj': page_obj,
+        'paginator': paginator,
+        'pag_range': pag_range,
+        'total_apoderados': total_apoderados,
+        'cuentas_activas': cuentas_activas,
+        'con_whatsapp': con_whatsapp,
+        'telegram_vinculado': telegram_vinculado,
+        'q': q,
+        'estado': estado,
+    })
+
+
+@login_required
+@user_passes_test(is_admin)
+def editar_apoderado(request, id):
+    """Edita los datos de un apoderado: nombres, apellidos, teléfono, correo y estado de cuenta."""
+    padre = get_object_or_404(Usuario, id=id, es_padre=True)
+
+    if request.method == 'POST':
+        if request.POST.get('accion') == 'desvincular_telegram':
+            padre.telegram_chat_id = None
+            padre.telegram_link_token = uuid.uuid4().hex
+            padre.save(update_fields=['telegram_chat_id', 'telegram_link_token'])
+            messages.success(request, 'Telegram desvinculado y token regenerado.')
+            return redirect('editar_apoderado', id=padre.id)
+        form = ApoderadoEditForm(request.POST, instance=padre)
+        if form.is_valid():
+            form.save()
+            messages.success(request, f'Datos de {padre.get_username()} actualizados correctamente.')
+            return redirect('lista_apoderados')
+    else:
+        form = ApoderadoEditForm(instance=padre)
+
+    telegram_vinculado = bool(padre.telegram_chat_id)
+
+    return render(request, 'administrador/apoderado_editar.html', {
+        'form': form,
+        'apoderado': padre,
+        'telegram_vinculado': telegram_vinculado,
+    })

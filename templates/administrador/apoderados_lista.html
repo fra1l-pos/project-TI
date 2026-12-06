@@ -1,0 +1,258 @@
+{% extends 'layout/base.html' %}
+
+{% block title %}Apoderados{% endblock %}
+
+{% block content %}
+<div class="mb-6 flex flex-col md:flex-row md:justify-between md:items-end gap-4">
+    <div>
+        <h1 class="text-3xl font-bold text-gray-900">Apoderados</h1>
+    </div>
+    <div class="flex flex-wrap items-center gap-2.5">
+        <a href="{% url 'lista_alumnos' %}"
+           class="bg-white border border-gray-300 text-gray-700 hover:bg-gray-50 px-4 py-2.5 rounded-xl shadow-sm transition-all font-semibold text-sm flex items-center">
+            <svg class="w-4 h-4 mr-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"></path>
+            </svg>
+            Volver a Alumnos
+        </a>
+    </div>
+</div>
+
+<!-- Tarjetas KPI -->
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+    <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-5">
+        <p class="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">Total de Apoderados</p>
+        <p class="text-2xl font-bold text-gray-900">{{ total_apoderados }}</p>
+    </div>
+    <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-5">
+        <p class="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">Cuentas Activas</p>
+        <p class="text-2xl font-bold text-green-700">{{ cuentas_activas }}</p>
+    </div>
+    <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-5">
+        <p class="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">Con WhatsApp</p>
+        <p class="text-2xl font-bold text-indigo-700">{{ con_whatsapp }}</p>
+    </div>
+    <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-5">
+        <p class="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">Telegram Vinculado</p>
+        <p class="text-2xl font-bold text-blue-700">{{ telegram_vinculado }}</p>
+    </div>
+</div>
+
+<!-- Barra de búsqueda rápida y filtros -->
+<div class="bg-white rounded-xl shadow-sm border border-gray-100 p-5 mb-6 flex flex-col sm:flex-row gap-4 sm:items-end">
+    <form method="get" action="{% url 'lista_apoderados' %}" class="flex flex-col sm:flex-row gap-3 w-full sm:w-auto flex-1" id="filtroApoderadosForm">
+        <div class="relative flex-1 min-w-[220px]">
+            <label for="q" class="sr-only">Buscar apoderado</label>
+            <input type="text" name="q" id="q" value="{{ q }}"
+                   placeholder="Buscar por DNI, nombre, teléfono o hijo…"
+                   class="block w-full px-3 py-2.5 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-colegio-500 focus:border-colegio-500">
+        </div>
+        <select name="estado" id="estado"
+                class="px-3 py-2.5 border border-gray-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-colegio-500 focus:border-colegio-500">
+            <option value="todos" {% if estado == 'todos' %}selected{% endif %}>Todos</option>
+            <option value="activos" {% if estado == 'activos' %}selected{% endif %}>Activos</option>
+            <option value="inactivos" {% if estado == 'inactivos' %}selected{% endif %}>Inactivos</option>
+            <option value="con_hijos" {% if estado == 'con_hijos' %}selected{% endif %}>Con hijos</option>
+            <option value="sin_hijos" {% if estado == 'sin_hijos' %}selected{% endif %}>Sin hijos</option>
+        </select>
+        <button type="submit"
+                class="bg-colegio-600 hover:bg-colegio-700 text-white px-5 py-2.5 rounded-lg text-sm font-semibold transition-colors shadow-sm flex items-center gap-2">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+            </svg>
+            Buscar
+        </button>
+        {% if q or estado != 'todos' %}
+        <a href="{% url 'lista_apoderados' %}" class="bg-gray-100 hover:bg-gray-200 text-gray-700 px-5 py-2.5 rounded-lg text-sm font-semibold transition-colors">
+            Limpiar filtros
+        </a>
+        {% endif %}
+    </form>
+</div>
+
+<!-- Listado de apoderados -->
+<div class="space-y-3">
+{% if paginator.count > 0 %}
+<div class="space-y-3">
+    {% for ap in apoderados %}
+    <div class="apoderado-card bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
+        <!-- Cabecera del apoderado -->
+        <div class="px-6 py-4 bg-gray-50 border-b border-gray-100 flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
+            <div>
+                <h2 class="text-lg font-bold text-gray-900">{{ ap.nombre_completo }}</h2>
+                <p class="text-sm text-gray-600">
+                    DNI: <span class="font-mono text-gray-800">{{ ap.dni }}</span> &nbsp;·&nbsp;
+                    {% if ap.activo %}<span class="text-green-700 font-medium">Cuenta activa</span>{% else %}<span class="text-red-700 font-medium">Cuenta inactiva</span>{% endif %}
+                </p>
+            </div>
+            <div class="flex flex-col sm:flex-row gap-3 sm:flex-nowrap">
+                <a href="{% url 'editar_apoderado' ap.id %}"
+                   class="bg-colegio-600 hover:bg-colegio-700 text-white px-4 py-2 rounded-lg text-sm font-semibold transition-colors shadow-sm flex items-center justify-center gap-2">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 15l-2 5L9 9l11 4-5 2-5 2z"></path>
+                    </svg>
+                    Editar apoderado
+                </a>
+            </div>
+        </div>
+
+        <!-- Datos de contacto -->
+        <div class="px-6 py-3 border-b border-gray-100 grid grid-cols-1 sm:grid-cols-4 gap-4 text-sm">
+            <div>
+                <p class="text-xs font-semibold text-gray-500 uppercase tracking-wider">Teléfono (WhatsApp)</p>
+                <p class="text-gray-800">{{ ap.telefono }}</p>
+            </div>
+            <div>
+                <p class="text-xs font-semibold text-gray-500 uppercase tracking-wider">Correo</p>
+                <p class="text-gray-800">{{ ap.email }}</p>
+            </div>
+            <div>
+                <p class="text-xs font-semibold text-gray-500 uppercase tracking-wider">Canal</p>
+                <p class="text-gray-800">{{ ap.canal }}</p>
+            </div>
+            <div>
+                <p class="text-xs font-semibold text-gray-500 uppercase tracking-wider">Hijos</p>
+                <p class="text-gray-800 font-bold">{{ ap.total_hijos }}</p>
+            </div>
+        </div>
+
+        <!-- Hijos del apoderado (tabla compacta con scroll horizontal) -->
+        <div class="px-6 py-4">
+            <h3 class="text-sm font-bold text-gray-700 mb-3">Hijos asignados</h3>
+            <div class="overflow-x-auto">
+                <table class="min-w-full divide-y divide-gray-100 text-sm">
+                    <thead>
+                        <tr class="text-left text-xs font-semibold text-gray-500 uppercase tracking-wider bg-gray-50">
+                            <th class="px-4 py-2">Alumno</th>
+                            <th class="px-4 py-2">Grado</th>
+                            <th class="px-4 py-2 text-center">Estado</th>
+                            <th class="px-4 py-2 text-right">Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-gray-100">
+                        {% for hijo in ap.hijos %}
+                        <tr class="hover:bg-gray-50 transition-colors">
+                            <td class="px-4 py-2.5 whitespace-nowrap">
+                                <div class="font-bold text-gray-900">{{ hijo.apellidos }}, {{ hijo.nombres }}</div>
+                            </td>
+                            <td class="px-4 py-2.5 whitespace-nowrap text-gray-700">{{ hijo.grado }}</td>
+                            <td class="px-4 py-2.5 whitespace-nowrap text-center">
+                                {% if hijo.activo %}
+                                <span class="px-2 py-0.5 text-xs font-semibold rounded-full bg-green-100 text-green-800">Activo</span>
+                                {% else %}
+                                <span class="px-2 py-0.5 text-xs font-semibold rounded-full bg-red-100 text-red-800">Inactivo</span>
+                                {% endif %}
+                            </td>
+                            <td class="px-4 py-2.5 whitespace-nowrap text-right">
+                                <a href="{% url 'editar_alumno' hijo.id %}"
+                                   class="text-colegio-600 hover:text-colegio-900 font-medium">Editar</a>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                        {% if ap.hijos_activos == 0 and ap.hijos_inactivos == 0 %}
+                        <tr>
+                            <td colspan="4" class="px-4 py-4 text-center text-sm text-gray-500">Sin hijos asignados.</td>
+                        </tr>
+                        {% endif %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+
+<!-- Paginación -->
+{% if page_obj.has_other_pages %}
+<div class="mt-6 bg-white rounded-xl shadow-sm border border-gray-100 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+    <div class="text-sm text-gray-600">
+        Mostrando <strong>{{ page_obj.start_index }}</strong> a <strong>{{ page_obj.end_index }}</strong> de <strong>{{ paginator.count }}</strong> apoderados
+    </div>
+    <div class="flex items-center gap-2">
+        {% if page_obj.has_previous %}
+        <a href="?page={{ page_obj.previous_page_number }}{% if q %}&q={{ q }}{% endif %}{% if estado != 'todos' %}&estado={{ estado }}{% endif %}"
+           class="px-3 py-1.5 border border-gray-300 rounded-lg text-sm text-gray-700 hover:bg-gray-50 transition-colors">
+            Anterior
+        </a>
+        {% endif %}
+
+        {% for num in pag_range %}
+        {% if num == 'dots' %}
+        <span class="px-1 text-gray-400">…</span>
+        {% else %}
+        <a href="?page={{ num }}{% if q %}&q={{ q }}{% endif %}{% if estado != 'todos' %}&estado={{ estado }}{% endif %}"
+           class="px-3 py-1.5 border border-gray-300 rounded-lg text-sm text-gray-700 hover:bg-gray-50 transition-colors {% if page_obj.number == num %}bg-colegio-600 text-white font-semibold{% else %}text-gray-700{% endif %}">
+            {{ num }}
+        </a>
+        {% endif %}
+        {% endfor %}
+
+        {% if page_obj.has_next %}
+        <a href="?page={{ page_obj.next_page_number }}{% if q %}&q={{ q }}{% endif %}{% if estado != 'todos' %}&estado={{ estado }}{% endif %}"
+           class="px-3 py-1.5 border border-gray-300 rounded-lg text-sm text-gray-700 hover:bg-gray-50 transition-colors">
+            Siguiente
+        </a>
+        {% endif %}
+    </div>
+</div>
+{% endif %}
+
+{% else %}
+<div class="bg-white shadow-sm rounded-xl border border-gray-100 p-12 text-center">
+    <svg class="mx-auto h-12 w-12 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"></path>
+    </svg>
+    <p class="mt-4 text-sm text-gray-500 font-medium">
+        {% if q or estado != 'todos' %}
+        No se encontraron apoderados con los filtros aplicados.
+        {% else %}
+        No hay apoderados registrados en el sistema.
+        {% endif %}
+        {% if q or estado != 'todos' %}
+        <a href="{% url 'lista_apoderados' %}" class="text-colegio-600 hover:text-colegio-900 font-bold mt-2 inline-block">Limpiar filtros</a>
+        {% endif %}
+    </p>
+</div>
+{% endif %}
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function() {
+    var qInput = document.getElementById('q');
+    var cards = document.querySelectorAll('.apoderado-card');
+    var filtroEstado = document.getElementById('estado');
+
+    if (!qInput || cards.length === 0) return;
+
+    qInput.addEventListener('input', function() {
+        var texto = qInput.value.toLowerCase().trim();
+        var estadoSeleccionado = filtroEstado ? filtroEstado.value : 'todos';
+
+        cards.forEach(function(card) {
+            var textoCard = card.textContent.toLowerCase();
+            var coincideTexto = texto === '' || textoCard.includes(texto);
+            var coincideEstado = true;
+
+            if (estadoSeleccionado === 'activos') {
+                coincideEstado = textoCard.includes('cuenta activa');
+            } else if (estadoSeleccionado === 'inactivos') {
+                coincideEstado = textoCard.includes('cuenta inactiva');
+            } else if (estadoSeleccionado === 'con_hijos') {
+                coincideEstado = textoCard.includes('sin hijos asignados') === false;
+            } else if (estadoSeleccionado === 'sin_hijos') {
+                coincideEstado = textoCard.includes('sin hijos asignados');
+            }
+
+            if (coincideTexto && coincideEstado) {
+                card.style.display = '';
+            } else {
+                card.style.display = 'none';
+            }
+        });
+    });
+})();
+</script>
+{% endblock %}

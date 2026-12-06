@@ -46,68 +46,70 @@
             <h2 class="font-bold text-gray-800">Datos del Estudiante</h2>
         </div>
         <div class="p-6 space-y-5">
+            {% if form.non_field_errors %}
+            <div class="bg-red-50 border border-red-200 rounded-xl p-3 text-xs text-red-700">
+                {{ form.non_field_errors }}
+            </div>
+            {% endif %}
 
             <!-- Nombres y Apellidos -->
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
                 <div>
-                    <label class="block text-sm font-semibold text-gray-700 mb-1.5">Nombres <span class="text-red-500">*</span></label>
-                    <input type="text" name="nombres" value="{{ alumno.nombres }}"
-                           class="w-full px-3 py-2.5 border {% if errores.nombres %}border-red-400 bg-red-50{% else %}border-gray-300{% endif %} rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-colegio-500">
-                    {% if errores.nombres %}<p class="text-xs text-red-600 mt-1">{{ errores.nombres }}</p>{% endif %}
+                    <label for="{{ form.nombres.id_for_label }}" class="block text-sm font-semibold text-gray-700 mb-1.5">Nombres <span class="text-red-500">*</span></label>
+                    {{ form.nombres }}
+                    {% if form.nombres.errors %}<p class="text-xs text-red-600 mt-1">{{ form.nombres.errors.0 }}</p>{% endif %}
                 </div>
                 <div>
-                    <label class="block text-sm font-semibold text-gray-700 mb-1.5">Apellidos <span class="text-red-500">*</span></label>
-                    <input type="text" name="apellidos" value="{{ alumno.apellidos }}"
-                           class="w-full px-3 py-2.5 border {% if errores.apellidos %}border-red-400 bg-red-50{% else %}border-gray-300{% endif %} rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-colegio-500">
-                    {% if errores.apellidos %}<p class="text-xs text-red-600 mt-1">{{ errores.apellidos }}</p>{% endif %}
+                    <label for="{{ form.apellidos.id_for_label }}" class="block text-sm font-semibold text-gray-700 mb-1.5">Apellidos <span class="text-red-500">*</span></label>
+                    {{ form.apellidos }}
+                    {% if form.apellidos.errors %}<p class="text-xs text-red-600 mt-1">{{ form.apellidos.errors.0 }}</p>{% endif %}
                 </div>
             </div>
 
             <!-- Grado y Sección -->
             <div class="grid grid-cols-2 sm:grid-cols-3 gap-5">
                 <div class="col-span-2">
-                    <label class="block text-sm font-semibold text-gray-700 mb-1.5">Grado <span class="text-red-500">*</span></label>
-                    <select name="grado_nivel"
-                            class="w-full px-3 py-2.5 border {% if errores.grado_nivel %}border-red-400 bg-red-50{% else %}border-gray-300{% endif %} rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-colegio-500 bg-white">
-                        <option value="">— Seleccionar grado —</option>
-                        {% for valor, etiqueta in grados %}
-                        <option value="{{ valor }}" {% if grado_actual == valor %}selected{% endif %}>{{ etiqueta }}</option>
-                        {% endfor %}
-                    </select>
-                    {% if errores.grado_nivel %}<p class="text-xs text-red-600 mt-1">{{ errores.grado_nivel }}</p>{% endif %}
+                    <label for="{{ form.grado_nivel.id_for_label }}" class="block text-sm font-semibold text-gray-700 mb-1.5">Grado <span class="text-red-500">*</span></label>
+                    {{ form.grado_nivel }}
+                    {% if form.grado_nivel.errors %}<p class="text-xs text-red-600 mt-1">{{ form.grado_nivel.errors.0 }}</p>{% endif %}
                     {% if not grado_actual %}
                     <p class="text-xs text-amber-600 mt-1">Grado actual: <strong>{{ alumno.grado }}</strong> — selecciónalo arriba para estandarizarlo.</p>
                     {% endif %}
                 </div>
                 <div>
-                    <label class="block text-sm font-semibold text-gray-700 mb-1.5">Sección <span class="text-red-500">*</span></label>
-                    <select name="seccion"
-                            class="w-full px-3 py-2.5 border {% if errores.seccion %}border-red-400 bg-red-50{% else %}border-gray-300{% endif %} rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-colegio-500 bg-white">
-                        <option value="">—</option>
-                        {% for valor, etiqueta in secciones %}
-                        <option value="{{ valor }}" {% if seccion_actual == valor %}selected{% endif %}>{{ etiqueta }}</option>
-                        {% endfor %}
-                    </select>
-                    {% if errores.seccion %}<p class="text-xs text-red-600 mt-1">{{ errores.seccion }}</p>{% endif %}
+                    <label for="{{ form.seccion.id_for_label }}" class="block text-sm font-semibold text-gray-700 mb-1.5">Sección <span class="text-red-500">*</span></label>
+                    {{ form.seccion }}
+                    {% if form.seccion.errors %}<p class="text-xs text-red-600 mt-1">{{ form.seccion.errors.0 }}</p>{% endif %}
                 </div>
             </div>
 
             <!-- Mes de ingreso y estado -->
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
                 <div>
-                    <label class="block text-sm font-semibold text-gray-700 mb-1.5">Mes de ingreso</label>
-                    <select name="mes_ingreso"
-                            class="w-full px-3 py-2.5 border border-gray-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-colegio-500 bg-white">
-                        {% for num, nombre in meses %}
-                        <option value="{{ num }}" {% if alumno.mes_ingreso == num %}selected{% endif %}>{{ nombre }}</option>
-                        {% endfor %}
-                    </select>
+                    <label for="{{ form.mes_ingreso.id_for_label }}" class="block text-sm font-semibold text-gray-700 mb-1.5">Mes de ingreso</label>
+                    {{ form.mes_ingreso }}
+                    {% if form.mes_ingreso.errors %}<p class="text-xs text-red-600 mt-1">{{ form.mes_ingreso.errors.0 }}</p>{% endif %}
                 </div>
                 <div class="flex items-center pt-7">
-                    <label class="flex items-center cursor-pointer space-x-3">
-                        <input type="checkbox" name="activo" class="h-4 w-4 text-colegio-600 border-gray-300 rounded" {% if alumno.activo %}checked{% endif %}>
+                    <label for="{{ form.activo.id_for_label }}" class="flex items-center cursor-pointer space-x-3">
+                        {{ form.activo }}
                         <span class="text-sm font-semibold text-gray-700">Alumno activo</span>
                     </label>
+                    {% if form.activo.errors %}<p class="text-xs text-red-600 mt-1">{{ form.activo.errors.0 }}</p>{% endif %}
+                </div>
+            </div>
+
+            <!-- Baja lógica (solo aplica si el alumno está inactivo) -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-5 pt-4 border-t border-gray-100">
+                <div>
+                    <label for="{{ form.fecha_baja.id_for_label }}" class="block text-sm font-semibold text-gray-700 mb-1.5">{{ form.fecha_baja.label }}</label>
+                    {{ form.fecha_baja }}
+                    {% if form.fecha_baja.errors %}<p class="text-xs text-red-600 mt-1">{{ form.fecha_baja.errors.0 }}</p>{% endif %}
+                </div>
+                <div>
+                    <label for="{{ form.motivo_baja.id_for_label }}" class="block text-sm font-semibold text-gray-700 mb-1.5">{{ form.motivo_baja.label }}</label>
+                    {{ form.motivo_baja }}
+                    {% if form.motivo_baja.errors %}<p class="text-xs text-red-600 mt-1">{{ form.motivo_baja.errors.0 }}</p>{% endif %}
                 </div>
             </div>
 

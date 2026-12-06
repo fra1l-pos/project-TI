@@ -26,6 +26,7 @@ from pagos.mercadopago_service import (
     traducir_estado_detalle,
 )
 from notificaciones.models import Notificacion
+from notificaciones.services import evento_pago_registrado
 from pagos.views import is_padre, MESES_NOMBRES
 
 
@@ -204,6 +205,7 @@ def registrar_pago(request, pension_id):
                     pago.save()
                     pension.pagado = True
                     pension.save(update_fields=['pagado'])
+                    transaction.on_commit(lambda: evento_pago_registrado(pago, "PADRE"))
                     # Confirmación automática al apoderado (C4)
                     nro_operacion = f", N° {pago.numero_operacion}" if pago.numero_operacion else ""
                     Notificacion.objects.create(
@@ -265,6 +267,7 @@ def _registrar_pago_pasarela(pension, padre_user, monto, metodo_pago, numero_ope
                 'Gracias por su puntualidad.'
             ),
         )
+        transaction.on_commit(lambda: evento_pago_registrado(pago, "PADRE"))
         return pago
 
 

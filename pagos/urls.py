@@ -1,5 +1,5 @@
 from django.urls import path
-from pagos.views import administrativo, padre
+from pagos.views import administrativo, padre, integraciones
 
 urlpatterns = [
     # ── Administrativo ──────────────────────────────────────────
@@ -14,6 +14,11 @@ urlpatterns = [
     path('pensiones/alumno/<int:alumno_id>/', administrativo.pensiones_alumno, name='pensiones_alumno'),
     path('deudores/', administrativo.deudores, name='deudores'),
     path('notificacion/enviar/', administrativo.enviar_notificacion, name='enviar_notificacion'),
+
+    # ── Integración n8n (solo lectura y vinculación) ────────────
+    path('integraciones/n8n/deudores/', integraciones.deudores_json, name='n8n_deudores'),
+    path('integraciones/n8n/resumen/', integraciones.resumen_json, name='n8n_resumen'),
+    path('integraciones/n8n/vincular-telegram/', integraciones.vincular_telegram, name='n8n_vincular_telegram'),
 
     # ── Portal del Padre / Apoderado ────────────────────────────
     path('mis-hijos/', padre.padre_dashboard, name='padre_dashboard'),

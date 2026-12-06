@@ -96,6 +96,17 @@
                     <span class="ml-auto w-2 h-2 rounded-full bg-white"></span>
                     {% endif %}
                 </a>
+
+                <a href="{% url 'lista_apoderados' %}"
+                   class="flex items-center px-4 py-3 rounded-xl text-sm transition-all duration-150 group {% if current_url == 'lista_apoderados' or current_url == 'editar_apoderado' %}bg-colegio-600 text-white font-semibold shadow-md{% else %}text-gray-200 font-medium hover:bg-colegio-800 hover:text-white{% endif %}">
+                    <svg class="w-5 h-5 mr-3 transition-colors {% if current_url == 'lista_apoderados' or current_url == 'editar_apoderado' %}text-white{% else %}text-colegio-400 group-hover:text-white{% endif %}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.127-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.127-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                    </svg>
+                    <span>Apoderados</span>
+                    {% if current_url == 'lista_apoderados' or current_url == 'editar_apoderado' %}
+                    <span class="ml-auto w-2 h-2 rounded-full bg-white"></span>
+                    {% endif %}
+                </a>
             </nav>
             {% endwith %}
         </div>
@@ -174,6 +185,17 @@
                     {% if user.notificaciones_no_leidas_count > 0 %}
                     <span class="ml-auto px-2 py-0.5 text-xs font-bold rounded-full bg-amber-500 text-white">{{ user.notificaciones_no_leidas_count }}</span>
                     {% elif current_url == 'notificaciones_lista' %}
+                    <span class="ml-auto w-2 h-2 rounded-full bg-white"></span>
+                    {% endif %}
+                </a>
+
+                <a href="{% url 'perfil_padre' %}"
+                   class="flex items-center px-4 py-3 rounded-xl text-sm transition-all duration-150 group {% if current_url == 'perfil_padre' %}bg-colegio-600 text-white font-semibold shadow-md{% else %}text-gray-200 font-medium hover:bg-colegio-800 hover:text-white{% endif %}">
+                    <svg class="w-5 h-5 mr-3 transition-colors {% if current_url == 'perfil_padre' %}text-white{% else %}text-colegio-400 group-hover:text-white{% endif %}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path>
+                    </svg>
+                    <span>Perfil</span>
+                    {% if current_url == 'perfil_padre' %}
                     <span class="ml-auto w-2 h-2 rounded-full bg-white"></span>
                     {% endif %}
                 </a>

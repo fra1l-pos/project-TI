@@ -1,0 +1,109 @@
+{
+  "name": "ITI - Resumen semanal",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 20 * * 5"
+            }
+          ]
+        }
+      },
+      "id": "c0202cc2-38de-4090-9859-e25d41122566",
+      "name": "Viernes 20:00",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "url": "http://127.0.0.1:8001/pagos/integraciones/n8n/resumen/",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-ITI-Token",
+              "value": "={{ $env.ITI_API_TOKEN }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "2aaa8d53-6252-417e-88d0-2d0765725bed",
+      "name": "Consultar resumen",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        256,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "7422180563",
+        "text": "=📊 Resumen semanal {{ $json.periodo }}\nCobrado: S/ {{ $json.cobrado_semana }} ({{ $json.pagos_registrados }} pagos)\nDeuda total: S/ {{ $json.deuda_total }}\nAlumnos con deuda: {{ $json.alumnos_con_deuda }}\nCuotas pendientes: {{ $json.cuotas_pendientes }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "19d44b55-804c-4d59-838f-3820518f9047",
+      "name": "Telegram resumen",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        528,
+        0
+      ],
+      "webhookId": "53d50ee7-116b-4d45-ba9c-0af2f013507a",
+      "credentials": {
+        "telegramApi": {
+          "id": "Nswh6Tr7i36l2bwU",
+          "name": "Telegram account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Viernes 20:00": {
+      "main": [
+        [
+          {
+            "node": "Consultar resumen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Consultar resumen": {
+      "main": [
+        [
+          {
+            "node": "Telegram resumen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "f0b99bb4-7bcd-4b80-949e-c267a47a8a52",
+  "meta": {
+    "instanceId": "98959893413c0b61549dcac6bac2e5fd95debb9aeb505aacad8d008bd7e92047"
+  },
+  "nodeGroups": [],
+  "id": "JvEc58pRWYJqnQIm",
+  "tags": []
+}

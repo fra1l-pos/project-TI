@@ -20,11 +20,13 @@ from django.urls import path, include
 from django.conf import settings
 from django.conf.urls.static import static
 from pagos.views import administrativo
+from usuarios import views as usuarios_views
 
 urlpatterns = [
     path('admin/', admin.site.urls),
     path('cuentas/login/', LoginView.as_view(template_name='layout/login.html'), name='login'),
     path('cuentas/', include('django.contrib.auth.urls')),
+    path('perfil-padre/', usuarios_views.perfil_padre, name='perfil_padre'),
     path('alumnos/', include('alumnos.urls')),
     path('pagos/', include('pagos.urls')),
     path('', administrativo.admin_dashboard, name='admin_dashboard'),

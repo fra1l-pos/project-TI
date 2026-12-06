@@ -166,3 +166,37 @@ MEDIA_ROOT = BASE_DIR / 'media'
 # Pasarela de pagos: Mercado Pago Perú (credenciales en .env)
 MERCADOPAGO_PUBLIC_KEY = os.environ.get('MERCADOPAGO_PUBLIC_KEY', '').strip()
 MERCADOPAGO_ACCESS_TOKEN = os.environ.get('MERCADOPAGO_ACCESS_TOKEN', '').strip()
+
+# ── Integración n8n (F3) ──────────────────────────────────────────
+# Los valores reales se leen del entorno (.env, permisos 600, sin versionar).
+N8N_ENABLED = os.getenv("N8N_ENABLED", "False").lower() in ("1", "true", "yes")
+N8N_WEBHOOK_URL = os.getenv(
+    "N8N_WEBHOOK_URL", "http://127.0.0.1:5678/webhook/iti-eventos"
+)
+N8N_SECRET = os.getenv("N8N_SECRET", "")
+N8N_TIMEOUT = float(os.getenv("N8N_TIMEOUT", "2") or 2)
+N8N_API_TOKEN = os.getenv("N8N_API_TOKEN", "")  # para endpoints de solo lectura
+
+# ── Logging de integraciones (F3, T-017) ──────────────────────────
+LOGGING = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "formatters": {
+        "simple": {
+            "format": "%(asctime)s %(levelname)s %(name)s %(message)s",
+        },
+    },
+    "handlers": {
+        "console": {
+            "class": "logging.StreamHandler",
+            "formatter": "simple",
+        },
+    },
+    "loggers": {
+        "integraciones.n8n": {
+            "handlers": ["console"],
+            "level": "INFO",
+            "propagate": False,
+        },
+    },
+}

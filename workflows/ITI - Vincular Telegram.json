@@ -1,0 +1,295 @@
+{
+  "name": "ITI - Vincular Telegram",
+  "nodes": [
+    {
+      "parameters": {
+        "updates": [
+          "message"
+        ],
+        "additionalFields": {}
+      },
+      "id": "e1a2b3c4-d5e6-4f7a-8b9c-0d1e2f3a4b5c",
+      "name": "Telegram Trigger (vincular)",
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        -240,
+        0
+      ],
+      "webhookId": "fdd3cda7-2c25-45df-9776-0d8bb384d8ec",
+      "credentials": {
+        "telegramApi": {
+          "id": "Nswh6Tr7i36l2bwU",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "fields": {
+          "values": [
+            {
+              "name": "=token",
+              "stringValue": "={{ $json.message.text ? $json.message.text.split(\" \").slice(1).join(\" \").trim() : \"\" }}"
+            },
+            {
+              "name": "chat_id",
+              "stringValue": "={{ String($json.message.chat.id) }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "f2a3b4c5-d6e7-4f8a-9b0c-1d2e3f4a5b6c",
+      "name": "Extraer token y chat_id",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.2,
+      "position": [
+        16,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "token-valido",
+              "leftValue": "={{ $json.token }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "a2b3c4d5-e6f7-4a8b-9c0d-1e2f3a4b5c6d",
+      "name": "¿Tiene token de vinculación?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        288,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://127.0.0.1:8001/pagos/integraciones/n8n/vincular-telegram/",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-ITI-Secret",
+              "value": "={{ $env.ITI_WEBHOOK_SECRET }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "token",
+              "value": "={{ $json.token }}"
+            },
+            {
+              "name": "chat_id",
+              "value": "={{ $json.chat_id }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "b3c4d5e6-f7a8-4b9c-0d1e-2f3a4b5c6d7e",
+      "name": "POST vincular-telegram (Django)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        560,
+        -144
+      ],
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "fields": {
+          "values": [
+            {
+              "name": "respuesta",
+              "stringValue": "={{ $json.error || $json.statusCode === 404 ? \"El token de vinculación no es válido o ya expiró. Genera un nuevo enlace desde tu perfil en el portal.\" : ($json.vinculado ? \"¡Listo! Tu cuenta de Telegram ya quedó vinculada al portal.\" : \"No se pudo completar la vinculación. Inténtalo nuevamente.\") }}"
+            },
+            {
+              "name": "chat_id_respuesta",
+              "stringValue": "={{ $json.telegram_chat_id || $json.chat_id || $('Extraer token y chat_id').item.json.chat_id }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "c4d5e6f7-a8b9-4c0d-1e2f-3a4b5c6d7e8f",
+      "name": "Construir respuesta",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.2,
+      "position": [
+        848,
+        -256
+      ]
+    },
+    {
+      "parameters": {
+        "fields": {
+          "values": [
+            {
+              "name": "respuesta",
+              "stringValue": "Para vincular tu cuenta, copia el codigo del final de tu enlace en el portal y envialo asi: /start tu_codigo_aqui"
+            },
+            {
+              "name": "chat_id_respuesta",
+              "stringValue": "={{ $json.chat_id || $('Extraer token y chat_id').item.json.chat_id }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "d5e6f7a8-b9c0-4d1e-2f3a4b5c6d7e8f9a",
+      "name": "Error: sin token",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.2,
+      "position": [
+        560,
+        144
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $json.chat_id_respuesta || $json.chat_id }}",
+        "text": "={{ $json.respuesta || \"Vinculación de Telegram procesada para el token recibido.\" }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "e6f7a8b9-c0d1-4e2f-3a4b-5c6d7e8f9a0b",
+      "name": "Telegram responder confirmación",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1120,
+        0
+      ],
+      "webhookId": "8831115b-df01-4d65-8f45-0b26f8b767a7",
+      "credentials": {
+        "telegramApi": {
+          "id": "Nswh6Tr7i36l2bwU",
+          "name": "Telegram account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Telegram Trigger (vincular)": {
+      "main": [
+        [
+          {
+            "node": "Extraer token y chat_id",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extraer token y chat_id": {
+      "main": [
+        [
+          {
+            "node": "¿Tiene token de vinculación?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Tiene token de vinculación?": {
+      "main": [
+        [
+          {
+            "node": "POST vincular-telegram (Django)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Error: sin token",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "POST vincular-telegram (Django)": {
+      "main": [
+        [
+          {
+            "node": "Construir respuesta",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Construir respuesta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Construir respuesta": {
+      "main": [
+        [
+          {
+            "node": "Telegram responder confirmación",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Error: sin token": {
+      "main": [
+        [
+          {
+            "node": "Telegram responder confirmación",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "timezone": "America/Lima"
+  },
+  "versionId": "6723355a-03e8-4215-9425-9fa4b34f34d4",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "98959893413c0b61549dcac6bac2e5fd95debb9aeb505aacad8d008bd7e92047"
+  },
+  "nodeGroups": [],
+  "id": "bvYuoD5RkwOq1U63",
+  "tags": []
+}

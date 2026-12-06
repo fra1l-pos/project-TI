@@ -1,5 +1,8 @@
 from django import forms
+from django.contrib.auth import get_user_model
 from .models import Alumno
+
+Usuario = get_user_model()
 
 # ── Valores estandarizados compartidos ─────────────────────────────────────
 GRADOS_CHOICES = [
@@ -75,6 +78,17 @@ class AlumnoEditForm(forms.Form):
         initial=True,
         widget=forms.CheckboxInput(attrs={'class': 'h-4 w-4 text-colegio-600 focus:ring-colegio-500 border-gray-300 rounded'}),
     )
+    fecha_baja = forms.DateField(
+        label='Fecha de baja',
+        required=False,
+        widget=forms.DateInput(attrs={'class': _INPUT, 'type': 'date'}),
+    )
+    motivo_baja = forms.CharField(
+        label='Motivo de baja',
+        max_length=150,
+        required=False,
+        widget=forms.TextInput(attrs={'class': _INPUT, 'placeholder': 'Ej. traslado de colegio, retiro voluntario'}),
+    )
 
 
 # ── AlumnoForm (solo para compatibilidad interna si se necesita) ───────────
@@ -89,5 +103,26 @@ class AlumnoForm(forms.ModelForm):
             'grado':       forms.TextInput(attrs={'class': _INPUT}),
             'mes_ingreso': forms.Select(attrs={'class': _SELECT}),
             'activo':      forms.CheckboxInput(attrs={'class': 'h-4 w-4 text-colegio-600 border-gray-300 rounded'}),
+        }
+
+
+# ── ApoderadoEditForm (edición de datos del apoderado / usuario padre) ─────
+class ApoderadoEditForm(forms.ModelForm):
+    class Meta:
+        model = Usuario
+        fields = ['first_name', 'last_name', 'email', 'telefono', 'is_active']
+        labels = {
+            'first_name': 'Nombres',
+            'last_name': 'Apellidos',
+            'email': 'Correo electrónico',
+            'telefono': 'Teléfono (WhatsApp)',
+            'is_active': 'Cuenta activa',
+        }
+        widgets = {
+            'first_name': forms.TextInput(attrs={'class': _INPUT}),
+            'last_name':  forms.TextInput(attrs={'class': _INPUT}),
+            'email':      forms.EmailInput(attrs={'class': _INPUT}),
+            'telefono':   forms.TextInput(attrs={'class': _INPUT, 'placeholder': 'Ej: 987654321'}),
+            'is_active':  forms.CheckboxInput(attrs={'class': 'h-4 w-4 text-colegio-600 focus:ring-colegio-500 border-gray-300 rounded'}),
         }
 

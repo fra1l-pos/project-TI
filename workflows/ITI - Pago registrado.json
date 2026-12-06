@@ -1,0 +1,381 @@
+{
+  "name": "ITI - Pago registrado",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "iti-eventos",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "b7324eee-a867-4133-9088-afae6809cc69",
+      "name": "Webhook ITI",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [
+        -80,
+        176
+      ],
+      "webhookId": "eddff81e-bd00-4d5d-82aa-b750de0cfc72"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "a45620cc-dea5-4ee7-a8f5-842ae1200784",
+              "leftValue": "={{ $env.ITI_WEBHOOK_SECRET }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty"
+              }
+            },
+            {
+              "id": "beb8b6c4-e135-4540-8138-36ee7c512d6e",
+              "leftValue": "={{ $json.headers['x-iti-secret'] }}",
+              "rightValue": "={{ $env.ITI_WEBHOOK_SECRET }}",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {
+          "ignoreCase": false
+        }
+      },
+      "id": "1871b08a-6de6-4e83-a5d6-380ddbba9872",
+      "name": "¿Secreto válido?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        176,
+        176
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "{\n  \"error\": \"No autorizado\"\n}",
+        "options": {
+          "responseCode": 401
+        }
+      },
+      "id": "06cb3425-1f85-42d8-9246-22c921d1446b",
+      "name": "Responder 401",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        448,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "removeItemsSeenInPreviousExecutions",
+        "dedupeValue": "={{ $json.body.event_id }}",
+        "options": {}
+      },
+      "id": "86555d62-d12b-42e2-b4fa-19754f817120",
+      "name": "Deduplicar event_id",
+      "type": "n8n-nodes-base.removeDuplicates",
+      "typeVersion": 2,
+      "position": [
+        448,
+        128
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "{\n  \"ok\": true,\n  \"recibido\": true\n}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "a3b70ea4-dc98-40bc-9826-dfa99bdd488e",
+      "name": "Responder 200",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        720,
+        -48
+      ]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "55066085-8c3e-434f-a372-3f49df5134c6",
+                    "leftValue": "={{ $json.body.event_type }}",
+                    "rightValue": "pago.registrado",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "pago.registrado"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "89c461d9-9409-43f1-95fd-252a966db4b5",
+                    "leftValue": "={{ $json.body.event_type }}",
+                    "rightValue": "recordatorio.moroso",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "recordatorio.moroso"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "9175b370-a8b6-4d2d-9d74-55965b3bb54b",
+                    "leftValue": "={{ $json.body.event_type }}",
+                    "rightValue": "resumen.semanal",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "resumen.semanal"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "none",
+          "ignoreCase": false
+        }
+      },
+      "id": "cf1abef0-9d43-4597-a425-eeb4e7a1ab0b",
+      "name": "Enrutar por evento",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        720,
+        128
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $json.body.data.padre.telegram_chat_id || \"7422180563\" }}",
+        "text": "=💳 Pago registrado\nAlumno: {{ $json.body.data.alumno.nombre }} ({{ $json.body.data.alumno.grado }})\nApoderado: {{ $json.body.data.padre.nombre }}\nConcepto: {{ $json.body.data.pension.mes_nombre }} {{ $json.body.data.pension.anio }}\nMonto: S/ {{ $json.body.data.monto }}\nMétodo: {{ $json.body.data.metodo_nombre }} · N° {{ $json.body.data.numero_operacion }}\nOrigen: {{ $json.body.data.origen }}\nFecha: {{ $json.body.data.fecha_registro }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "79a5feb0-8267-4743-b57b-2e4741c0f2ea",
+      "name": "Telegram pago",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1024,
+        -48
+      ],
+      "webhookId": "685f2a26-cac4-4166-9b04-0c1366e08af7",
+      "credentials": {
+        "telegramApi": {
+          "id": "Nswh6Tr7i36l2bwU",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $json.body.data.padre.telegram_chat_id || \"7422180563\" }}",
+        "text": "=🔔 Recordatorio de pago\n{{ $json.body.data.padre.nombre }}, tienes {{ $json.body.data.cuotas_pendientes }} cuota(s) pendiente(s)\nde {{ $json.body.data.alumno.nombre }} por S/ {{ $json.body.data.monto_total }}.\nAño: {{ $json.body.data.anio }}\n\n{{ $json.body.data.mensaje }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "9741c816-b6ff-4a6b-b5f7-6d7571c2e77c",
+      "name": "Telegram recordatorio",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1024,
+        128
+      ],
+      "webhookId": "282f82f7-52e3-47cd-a84f-c9ea7823636e",
+      "credentials": {
+        "telegramApi": {
+          "id": "Nswh6Tr7i36l2bwU",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "7422180563",
+        "text": "=📊 Resumen semanal {{ $json.body.data.periodo }}\nCobrado: S/ {{ $json.body.data.cobrado_semana }} ({{ $json.body.data.pagos_registrados }} pagos)\nDeuda total: S/ {{ $json.body.data.deuda_total }}\nAlumnos con deuda: {{ $json.body.data.alumnos_con_deuda }}\nCuotas pendientes: {{ $json.body.data.cuotas_pendientes }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "7a4097d6-c2b5-4fc2-8bcc-5e9e518a3e8c",
+      "name": "Telegram resumen",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1024,
+        320
+      ],
+      "webhookId": "7b073ebb-6550-4a7e-9f0e-9a3b481c626d",
+      "credentials": {
+        "telegramApi": {
+          "id": "Nswh6Tr7i36l2bwU",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "{\n  \"ok\": true,\n  \"duplicado\": true\n}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "5fdbca71-4edf-4e2f-be49-a36fe5e33e6d",
+      "name": "Responder 200 duplicado",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        720,
+        400
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook ITI": {
+      "main": [
+        [
+          {
+            "node": "¿Secreto válido?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Secreto válido?": {
+      "main": [
+        [
+          {
+            "node": "Deduplicar event_id",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Responder 401",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Deduplicar event_id": {
+      "main": [
+        [
+          {
+            "node": "Responder 200",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Enrutar por evento",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Enrutar por evento": {
+      "main": [
+        [
+          {
+            "node": "Telegram pago",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Telegram recordatorio",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Telegram resumen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "186b2303-d23f-46b6-bc13-f85a82ce0cc9",
+  "meta": {
+    "instanceId": "98959893413c0b61549dcac6bac2e5fd95debb9aeb505aacad8d008bd7e92047"
+  },
+  "nodeGroups": [],
+  "id": "QM9AkUoXckJh07yK",
+  "tags": []
+}
